@@ -60,7 +60,7 @@ export const faqItems = [
     id: "treffpunkt",
     question: "Wo genau ist der Treffpunkt?",
     answer:
-      "Montags an der Günther-Klotz-Anlage beim Bootsverleih zwischen den beiden Seen, samstags vor dem Café Nello. Karten und Links findest du auf der Startseite.",
+      "Montags an der Haltestelle Europahalle/Europabad, samstags vor dem Café Nello. Karten und Links findest du auf der Startseite.",
   },
   {
     id: "verein",

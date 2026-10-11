@@ -4,24 +4,18 @@ const mapsSearch = (query) =>
 const mapsEmbed = (query) =>
   `https://maps.google.com/maps?q=${encodeURIComponent(query)}&hl=de&z=16&output=embed`;
 
-const mapsEmbedCoords = (lat, lng, zoom = 17) =>
-  `https://maps.google.com/maps?q=${lat},${lng}&hl=de&z=${zoom}&output=embed`;
-
-const mondayGeo = { lat: 49.000659, lng: 8.371768 };
-
 export const runs = [
   {
     id: "monday",
     title: "Slow Monday Runs",
-    day: "Montags, 18 Uhr & 19 Uhr",
+    day: "Montags, 18 Uhr & 18:45 Uhr",
     // ISO-Wochentag (1 = Montag … 7 = Sonntag) und Uhrzeiten fürs JSON-LD-Eventschema, siehe eventSchema.js
     weekday: 1,
     startTime: "18:00",
     endTime: "19:30",
-    meetingPoint: "Günther-Klotz-Anlage beim Bootsverleih zwischen den beiden Seen",
-    mapsUrl: "https://maps.app.goo.gl/TVjQC77kwpGDuCZE7?g_st=ic",
-    mapsEmbedUrl: mapsEmbedCoords(mondayGeo.lat, mondayGeo.lng),
-    geo: mondayGeo,
+    meetingPoint: "Haltestelle Europahalle/Europabad",
+    mapsUrl: mapsSearch("Europahalle/Europabad Karlsruhe"),
+    mapsEmbedUrl: mapsEmbed("Europahalle/Europabad Karlsruhe"),
     distance: "3,5 km",
     groups: [
       {
@@ -31,7 +25,7 @@ export const runs = [
       },
       {
         name: "Steady Pace Group",
-        time: "19 Uhr",
+        time: "18:45 Uhr",
         pace: "08:00–08:30 min/km",
       },
     ],
