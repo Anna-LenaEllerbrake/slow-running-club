@@ -107,8 +107,8 @@ export default function Datenschutz() {
         <h2>6. Cookies</h2>
         <p>
           Diese Website verwendet <strong>keine Cookies</strong> zu Analyse- oder
-          Marketingzwecken. Die Schriftarten laden wir von Google Fonts; dabei
-          wird deine IP-Adresse an Google übermittelt.
+          Marketingzwecken. Schriftarten liefern wir selbst aus, beim Aufruf der
+          Seite wird keine Verbindung zu Google Fonts aufgebaut.
         </p>
 
         <h2>7. Deine Rechte</h2>
