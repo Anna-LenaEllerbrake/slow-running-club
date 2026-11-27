@@ -13,7 +13,7 @@ export default function Datenschutz() {
 
       <section className="card">
         <h1>Datenschutzerklärung</h1>
-        <p className="legal-meta">Stand: Juni 2026</p>
+        <p className="legal-meta">Stand: November 2026</p>
 
         <h2>1. Verantwortliche</h2>
         <p>
@@ -66,38 +66,14 @@ export default function Datenschutz() {
           sind, spätestens nach Ablauf gesetzlicher Aufbewahrungsfristen.
         </p>
 
-        <h2>5. Eingebettete Google Maps-Karten</h2>
-        <p>
-          Auf unserer Seite sind Karten von <strong>Google Maps</strong>{" "}
-          eingebunden (iframe), um Treffpunkte unserer Läufe anzuzeigen. Beim
-          Laden der Seite kann Google (Google Ireland Limited bzw. verbundene
-          Unternehmen) Daten verarbeiten, z. B. deine IP-Adresse und
-          Informationen zum genutzten Gerät.
-        </p>
-        <p>
-          Rechtsgrundlage: Art. 6 Abs. 1 lit. f DSGVO (Interesse an einer
-          verständlichen Darstellung von Treffpunkten).
-        </p>
-        <p>
-          Weitere Informationen:{" "}
-          <a
-            href="https://policies.google.com/privacy"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Datenschutzerklärung von Google
-          </a>
-          . Du kannst die Karte auch über den Link „In Google Maps öffnen“
-          aufrufen, ohne die eingebettete Vorschau zu nutzen.
-        </p>
-
-        <h2>6. Links zu Instagram und Strava</h2>
+        <h2>5. Links zu Instagram, Strava und Google Maps</h2>
         <p>
           Unsere Website enthält Links zu{" "}
-          <strong>Instagram</strong> (Meta) und <strong>Strava</strong>. Erst
-          wenn du auf einen Link klickst und die jeweilige Plattform besuchst,
-          gelten deren Datenschutzbestimmungen. Auf unserer Website selbst werden
-          keine Instagram- oder Strava-Inhalte eingebettet.
+          <strong>Instagram</strong> (Meta), <strong>Strava</strong> und{" "}
+          <strong>Google Maps</strong> (für die Route zu unseren Treffpunkten).
+          Erst wenn du auf einen Link klickst und die jeweilige Plattform
+          besuchst, gelten deren Datenschutzbestimmungen. Auf unserer Website
+          selbst werden keine Inhalte dieser Dienste eingebettet.
         </p>
         <p>
           Instagram:{" "}
@@ -117,17 +93,25 @@ export default function Datenschutz() {
           >
             Datenschutz bei Strava
           </a>
+          <br />
+          Google:{" "}
+          <a
+            href="https://policies.google.com/privacy"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            Datenschutz bei Google
+          </a>
         </p>
 
-        <h2>7. Cookies</h2>
+        <h2>6. Cookies</h2>
         <p>
           Diese Website verwendet <strong>keine Cookies</strong> zu Analyse- oder
-          Marketingzwecken. Technisch können beim Hosting oder beim Laden
-          externer Dienste (z. B. Google Maps) vergleichbare Technologien in
-          Spiel kommen; das unterliegt den jeweiligen Anbietern.
+          Marketingzwecken. Die Schriftarten laden wir von Google Fonts; dabei
+          wird deine IP-Adresse an Google übermittelt.
         </p>
 
-        <h2>8. Deine Rechte</h2>
+        <h2>7. Deine Rechte</h2>
         <p>Du hast gegenüber uns u. a. folgende Rechte:</p>
         <ul className="legal-list">
           <li>Auskunft über deine gespeicherten Daten (Art. 15 DSGVO)</li>
@@ -146,7 +130,7 @@ export default function Datenschutz() {
           <a href={`mailto:${contactEmail}`}>{contactEmail}</a>.
         </p>
 
-        <h2>9. Änderungen</h2>
+        <h2>8. Änderungen</h2>
         <p>
           Wir passen diese Datenschutzerklärung an, wenn sich unsere Website oder
           die Rechtslage ändert. Die jeweils aktuelle Version findest du auf

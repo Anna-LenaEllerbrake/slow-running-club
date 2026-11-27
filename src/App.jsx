@@ -1,22 +1,29 @@
-import Router from "preact-router";
+import { useEffect } from "preact/hooks";
+import Router, { route } from "preact-router";
 import Footer from "./Footer.jsx";
-import Home from "./pages/Home.jsx";
 import Datenschutz from "./pages/Datenschutz.jsx";
-import Faq from "./pages/Faq.jsx";
+import Home from "./pages/Home.jsx";
 import Impressum from "./pages/Impressum.jsx";
-import NeuHier from "./pages/NeuHier.jsx";
-import SlowRunning from "./pages/SlowRunning.jsx";
+
+// Alte Unterseiten sind jetzt Abschnitte der Startseite; Links von Instagram & Co. sollen weiter funktionieren.
+function Redirect({ to }) {
+  useEffect(() => {
+    route(to, true);
+  }, []);
+  return null;
+}
 
 export default function App() {
   return (
     <>
       <Router>
         <Home path="/" />
-        <NeuHier path="/neu-hier" />
-        <SlowRunning path="/was-ist-slow-running" />
-        <Faq path="/faq" />
         <Impressum path="/impressum" />
         <Datenschutz path="/datenschutz" />
+        <Redirect path="/neu-hier" to="/#so-laeufts" />
+        <Redirect path="/was-ist-slow-running" to="/#warum" />
+        <Redirect path="/faq" to="/#faq" />
+        <Redirect default to="/" />
       </Router>
       <Footer />
     </>

@@ -1,287 +1,250 @@
 import { useEffect } from "preact/hooks";
-import { Link } from "preact-router/match";
 import {
   contactEmail,
   contactName,
   instagramHandle,
   instagramUrl,
-  stravaLabel,
-  stravaUrl,
 } from "../config.js";
-import { buildRunEventSchema } from "../eventSchema.js";
+import { buildRunEventSchema, nextRun } from "../eventSchema.js";
 import FaqList from "../FaqList.jsx";
-import { faqHomePreviewCount } from "../faq.js";
+import { faqItems } from "../faq.js";
 import InstagramIcon from "../InstagramIcon.jsx";
 import PhotoSlot from "../PhotoSlot.jsx";
-import { heroPhoto, homeGalleryPhotos } from "../photos.js";
-import StravaIcon from "../StravaIcon.jsx";
+import { galleryPhotos, heroPhoto } from "../photos.js";
 import { runs } from "../runs.js";
 
-export default function Home() {
+const steps = [
+  {
+    title: "Einfach kommen",
+    text: "Keine Anmeldung, kein Beitrag. Sei ein paar Minuten vor dem Start am Treffpunkt.",
+  },
+  {
+    title: "Kurz Hallo sagen",
+    text: "Wir stellen uns vor, erklären die Strecke, und du suchst dir deine Gruppe aus.",
+  },
+  {
+    title: "Zusammen laufen",
+    text: "In einem Tempo, bei dem man noch reden kann. Pausen sind erlaubt, abgehängt wird niemand.",
+  },
+];
+
+const values = [
+  {
+    title: "Reden statt keuchen",
+    text: "Wir laufen so, dass Unterhaltungen möglich bleiben. Das ist eigentlich schon das ganze Geheimnis.",
+  },
+  {
+    title: "Dranbleiben statt durchziehen",
+    text: "Lockeres Laufen hält länger. Lieber jede Woche ein bisschen als einmal zu viel.",
+  },
+  {
+    title: "Niemand bleibt zurück",
+    text: "Wir laufen zusammen los und kommen zusammen an. Wer langsamer wird, ist trotzdem dabei.",
+  },
+];
+
+function useJsonLd(id, data) {
   useEffect(() => {
-    const schema = {
-      "@context": "https://schema.org",
-      "@graph": buildRunEventSchema(),
-    };
     const script = document.createElement("script");
     script.type = "application/ld+json";
-    script.id = "events-jsonld";
-    script.textContent = JSON.stringify(schema);
+    script.id = id;
+    script.textContent = JSON.stringify(data);
     document.head.appendChild(script);
+    return () => script.remove();
+  }, []);
+}
 
-    return () => {
-      document.getElementById("events-jsonld")?.remove();
-    };
+export default function Home() {
+  const upcoming = nextRun();
+
+  // Weitergeleitete alte Links (z. B. /faq → /#faq) landen sonst ganz oben.
+  useEffect(() => {
+    if (!location.hash) return;
+    document.getElementById(location.hash.slice(1))?.scrollIntoView();
   }, []);
 
+  useJsonLd("events-jsonld", {
+    "@context": "https://schema.org",
+    "@graph": buildRunEventSchema(),
+  });
+  useJsonLd("faq-jsonld", {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    mainEntity: faqItems.map((item) => ({
+      "@type": "Question",
+      name: item.question,
+      acceptedAnswer: { "@type": "Answer", text: item.answer },
+    })),
+  });
+
   return (
-    <>
+    <main>
       <header className="hero">
-        <div className="container">
+        <div className="container hero-inner">
           <img
             className="logo"
             src="/logo.svg"
-            alt="Slow Running Club Karlsruhe Logo"
+            alt="Slow Running Club Karlsruhe"
           />
-          <h1 className="sr-only">Slow Running Club Karlsruhe</h1>
-          <p className="lead">
-            Locker laufen, gemeinsam dranbleiben — ganz ohne Leistungsdruck.
+          <h1>
+            Wir laufen langsam.
+            <br />
+            Mit Absicht.
+          </h1>
+          <p className="hero-lead">
+            Eine offene Laufgruppe in Karlsruhe. Ohne Tempodruck, ohne
+            Anmeldung, ohne Vereinskram. Einfach vorbeikommen.
           </p>
-          <div className="hero-cta">
-            <Link href="/neu-hier" className="button button-lg">
-              Zum ersten Mal dabei?
-            </Link>
-            <Link
-              href="/was-ist-slow-running"
-              className="button button-outline button-lg"
-            >
-              Was ist Slow Running?
-            </Link>
-          </div>
-          <PhotoSlot
-            {...heroPhoto}
-            aspect="16 / 9"
-            className="hero-photo"
-          />
+          <a className="next-run" href="#laeufe">
+            <span className="next-run-label">Nächster Lauf</span>
+            <span>
+              {upcoming.dayLabel}, {upcoming.run.timeLabel} ·{" "}
+              {upcoming.run.meetingPoint}
+            </span>
+          </a>
+        </div>
+        <div className="container container-wide">
+          <PhotoSlot {...heroPhoto} aspect="16 / 9" className="hero-photo" />
         </div>
       </header>
 
-      <main className="container">
-        <section className="card">
-          <h2>
-            <span className="section-emoji" aria-hidden="true">
-              📸
-            </span>{" "}
-            Impressionen
-          </h2>
-          <p className="card-gallery-intro">
-            Ein paar Eindrücke von unseren Läufen — mehr gibt's auf Instagram.
-          </p>
-          <div className="photo-gallery">
-            {homeGalleryPhotos.map((photo) => (
-              <PhotoSlot key={photo.id} {...photo} aspect="1 / 1" />
+      <section className="section" id="so-laeufts">
+        <div className="container">
+          <p className="eyebrow">Zum ersten Mal dabei?</p>
+          <h2>So läuft dein erster Lauf</h2>
+          <ol className="steps">
+            {steps.map((step) => (
+              <li key={step.title} className="step">
+                <h3>{step.title}</h3>
+                <p>{step.text}</p>
+              </li>
             ))}
-          </div>
-        </section>
-
-        <section className="card card-runs" id="laeufe">
-          <h2>
-            <span className="runs-heading-emoji" aria-hidden="true">
-              🏃‍♀️
-            </span>{" "}
-            Unsere Läufe
-          </h2>
-          <p className="runs-intro">
-            Zwei feste Termine pro Woche — einfach vorbeikommen. Kein Formular,
-            kein Stress. 📍
+          </ol>
+          <p className="aside">
+            Allein kommen ist völlig normal. Viele von uns haben genau so
+            angefangen.
           </p>
-          <div className="runs-grid">
+        </div>
+      </section>
+
+      <section className="section section-pink" id="laeufe">
+        <div className="container">
+          <p className="eyebrow">Wann &amp; wo</p>
+          <h2>Zweimal die Woche</h2>
+          <div className="runs">
             {runs.map((run) => (
-              <article key={run.id} className="run-card">
-                <header className="run-card-header">
-                  <h3>{run.title}</h3>
-                  <p className="run-day">📅 {run.day}</p>
-                </header>
-
-                <div className="run-map">
-                  <iframe
-                    title={`Karte: ${run.meetingPoint}`}
-                    src={run.mapsEmbedUrl}
-                    loading="lazy"
-                    referrerPolicy="no-referrer-when-downgrade"
-                    allowFullScreen
-                  />
-                  <a
-                    className="map-link"
-                    href={run.mapsUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                  >
-                    🗺️ In Google Maps öffnen
-                  </a>
-                </div>
-
-                <dl className="run-details">
-                  <div className="run-detail-row">
-                    <dt>📍 Treffpunkt</dt>
-                    <dd>{run.meetingPoint}</dd>
-                  </div>
-                  <div className="run-detail-row">
-                    <dt>🛤️ Strecke</dt>
-                    <dd>{run.distance}</dd>
-                  </div>
-                  {run.groups ? (
-                    <div className="run-detail-row">
-                      <dt>⏱️ Gruppen</dt>
-                      <dd>
-                        <ul className="run-groups">
-                          {run.groups.map((group) => (
-                            <li key={group.name}>
-                              <strong>{group.name}</strong>
-                              <span>
-                                {group.distance} · {group.pace}
-                              </span>
-                            </li>
-                          ))}
-                        </ul>
-                        {run.groupsNote ? (
-                          <p className="run-groups-note">{run.groupsNote}</p>
-                        ) : null}
-                      </dd>
-                    </div>
-                  ) : (
-                    <div className="run-detail-row">
-                      <dt>⏱️ Pace</dt>
-                      <dd>{run.pace}</dd>
-                    </div>
-                  )}
-                </dl>
+              <article key={run.id} className="run">
+                <p className="run-when">
+                  {run.dayLabel}, {run.timeLabel}
+                </p>
+                <h3>{run.title}</h3>
+                <p className="run-place">{run.meetingPoint}</p>
+                <ul className="run-groups">
+                  {run.groups.map((group) => (
+                    <li key={group.name}>
+                      <strong>{group.name}</strong>
+                      <span>
+                        {group.distance} · {group.pace}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+                <p className="run-note">{run.note}</p>
+                <a
+                  className="button button-outline"
+                  href={run.routeUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  Route öffnen
+                </a>
               </article>
             ))}
           </div>
-        </section>
-
-        <section className="card">
-          <h2>Gemeinsam im Tempo</h2>
-          <p>
-            Wir passen das Tempo an und machen gemeinsam Pausen, wenn du magst.
-            Niemand wird abgehängt — wirklich.
-          </p>
-          <p>
-            Langsamer werden oder Pause? Sag einfach Bescheid — das ist bei uns
-            völlig normal und erwünscht.
-          </p>
-        </section>
-
-        <section className="card card-faq" id="faq">
-          <h2>Häufige Fragen</h2>
-          <p className="faq-intro">
-            Kurze Antworten auf die wichtigsten Fragen — noch mehr auf der
-            FAQ-Seite.
-          </p>
-          <FaqList limit={faqHomePreviewCount} />
-          <p className="faq-footer">
-            <Link href="/faq" className="faq-footer-link">
-              Alle Fragen →
-            </Link>
-          </p>
-        </section>
-
-        <section className="card card-social">
-          <h2>
-            <span className="section-emoji" aria-hidden="true">
-              🧡
-            </span>{" "}
-            Community
-          </h2>
-          <p>
-            Termine, News und spontane Updates gibt's auf Instagram und im
-            Strava Club — so verpasst du nichts.
-          </p>
-          <p className="social-note">
-            Du brauchst kein Strava zum Mitlaufen. Instagram reicht völlig —
-            besonders am Anfang.
-          </p>
-          <div className="social-buttons">
-            <a
-              className="button button-social button-lg"
-              href={instagramUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              aria-label={`@${instagramHandle} auf Instagram`}
-            >
-              <InstagramIcon />
-              <span>{instagramHandle}</span>
+          <p className="aside">
+            Fällt ein Lauf aus, steht es auf{" "}
+            <a href={instagramUrl} target="_blank" rel="noopener noreferrer">
+              Instagram
             </a>
-            <a
-              className="button button-social button-lg button-strava"
-              href={stravaUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              aria-label={`${stravaLabel} auf Strava`}
-            >
-              <StravaIcon />
-              <span>{stravaLabel}</span>
-            </a>
+            .
+          </p>
+        </div>
+      </section>
+
+      <section className="section section-dark" id="warum">
+        <div className="container">
+          <p className="eyebrow">Warum langsam?</p>
+          <h2>Weil Laufen sich gut anfühlen darf.</h2>
+          <div className="values">
+            {values.map((value) => (
+              <div key={value.title} className="value">
+                <h3>{value.title}</h3>
+                <p>{value.text}</p>
+              </div>
+            ))}
           </div>
-        </section>
+        </div>
+      </section>
 
-        <section className="card">
-          <h2>Was wir machen</h2>
-          <p>
-            Wir sind die Laufgruppe für alle, die Bewegung mögen, aber keinen
-            Speed- und Leistungsdruck wollen. Lockeres Tempo, Beständigkeit statt
-            Bestzeiten — und wir feuern uns gegenseitig an.
-          </p>
-        </section>
-
-        <section className="card">
-          <h2>Für wen?</h2>
-          <ul>
-            <li>Du startest gerade (oder wieder) mit dem Laufen</li>
-            <li>Du willst ohne Druck in Bewegung bleiben</li>
-            <li>Du suchst Leute, die Tempo und Pausen ernst nehmen</li>
-          </ul>
-        </section>
-
-        <section className="card card-contact" id="kontakt">
-          <h2>Kontakt</h2>
-          <p className="contact-intro">
-            Frage, Mitmach-Wille oder einfach Hallo — wir freuen uns, von dir zu
-            hören.
-          </p>
-          <div className="contact-options">
+      <section className="section" id="impressionen">
+        <div className="container container-wide">
+          <div className="gallery">
+            {galleryPhotos.map((photo) => (
+              <PhotoSlot key={photo.id} {...photo} aspect="1 / 1" />
+            ))}
+          </div>
+          <p className="gallery-link">
             <a
-              className="contact-channel"
+              className="button"
               href={instagramUrl}
               target="_blank"
               rel="noopener noreferrer"
             >
               <InstagramIcon />
-              <span>Schreib uns auf Insta · {instagramHandle}</span>
+              <span>Mehr auf @{instagramHandle}</span>
             </a>
+          </p>
+        </div>
+      </section>
+
+      <section className="section section-pink" id="faq">
+        <div className="container container-narrow">
+          <p className="eyebrow">FAQ</p>
+          <h2>Noch Fragen?</h2>
+          <FaqList items={faqItems} />
+        </div>
+      </section>
+
+      <section className="section" id="kontakt">
+        <div className="container container-narrow contact">
+          <img
+            className="contact-avatar"
+            src="/anna.png"
+            alt={`${contactName} vom Slow Running Club`}
+            width="96"
+            height="96"
+          />
+          <h2>Sag Hallo</h2>
+          <p>
+            Du hast vor deinem ersten Lauf noch eine Frage? Schreib uns, wir
+            antworten gern.
+          </p>
+          <div className="contact-buttons">
             <a
-              className="contact-email"
-              href={`mailto:${contactEmail}`}
-              title={`Schreib ${contactName} eine E-Mail`}
+              className="button"
+              href={instagramUrl}
+              target="_blank"
+              rel="noopener noreferrer"
             >
-              <img
-                className="contact-avatar"
-                src="/anna.png"
-                alt={`${contactName} vom Slow Running Club`}
-                width="80"
-                height="80"
-              />
-              <span className="contact-email-text">
-                <span className="contact-hint">
-                  Mail an {contactName}
-                </span>
-                <span className="contact-address">{contactEmail}</span>
-              </span>
+              <InstagramIcon />
+              <span>Nachricht auf Instagram</span>
+            </a>
+            <a className="button button-outline" href={`mailto:${contactEmail}`}>
+              Mail an {contactName}
             </a>
           </div>
-        </section>
-      </main>
-    </>
+        </div>
+      </section>
+    </main>
   );
 }

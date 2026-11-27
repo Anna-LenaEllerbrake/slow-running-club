@@ -17,16 +17,24 @@ function pad(n) {
   return String(n).padStart(2, "0");
 }
 
-/** Kalenderdatum (Jahr/Monat/Tag) in Berlin für einen gegebenen Zeitpunkt. */
-function berlinDateParts(date) {
+/** Kalenderdatum und Uhrzeit in Berlin für einen gegebenen Zeitpunkt. */
+function berlinParts(date) {
   const parts = new Intl.DateTimeFormat("en-CA", {
     timeZone: TIME_ZONE,
     year: "numeric",
     month: "2-digit",
     day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
   }).formatToParts(date);
   const get = (type) => Number(parts.find((p) => p.type === type).value);
-  return { year: get("year"), month: get("month"), day: get("day") };
+  return {
+    year: get("year"),
+    month: get("month"),
+    day: get("day"),
+    minutes: get("hour") * 60 + get("minute"),
+  };
 }
 
 // 12 Uhr UTC liegt für jedes Berliner Kalenderdatum sicher außerhalb der DST-Umstellung (nachts).
@@ -48,12 +56,19 @@ function addDays({ year, month, day }, amount) {
   return { year: d.getUTCFullYear(), month: d.getUTCMonth() + 1, day: d.getUTCDate() };
 }
 
-function nextOccurrence(isoWeekday, referenceDate) {
-  const today = berlinDateParts(referenceDate);
-  const todayWeekday = berlinNoonUtc(today).getUTCDay(); // 0 = Sonntag
+function toMinutes(time) {
+  const [h, m] = time.split(":").map(Number);
+  return h * 60 + m;
+}
+
+/** Nächster Termin am Wochentag; ist der heutige schon vorbei (ab `cutoff`), dann nächste Woche. */
+function nextOccurrence(isoWeekday, referenceDate, cutoff) {
+  const now = berlinParts(referenceDate);
+  const todayWeekday = berlinNoonUtc(now).getUTCDay(); // 0 = Sonntag
   const targetWeekday = isoWeekday % 7; // ISO 7 (Sonntag) -> 0
-  const diff = (targetWeekday - todayWeekday + 7) % 7;
-  return addDays(today, diff);
+  let diff = (targetWeekday - todayWeekday + 7) % 7;
+  if (diff === 0 && now.minutes >= toMinutes(cutoff)) diff = 7;
+  return { date: addDays(now, diff), daysAway: diff };
 }
 
 function formatDate({ year, month, day }) {
@@ -65,12 +80,30 @@ function toDateTime(dateParts, time) {
 }
 
 function durationBetween(start, end) {
-  const [sh, sm] = start.split(":").map(Number);
-  const [eh, em] = end.split(":").map(Number);
-  const totalMinutes = eh * 60 + em - (sh * 60 + sm);
+  const totalMinutes = toMinutes(end) - toMinutes(start);
   const hours = Math.floor(totalMinutes / 60);
   const minutes = totalMinutes % 60;
   return `PT${hours ? `${hours}H` : ""}${minutes ? `${minutes}M` : ""}`;
+}
+
+/** Der nächste anstehende Lauf, mit lesbarem Tageslabel („Heute“, „Morgen“, „Montag, 1. Dezember“). */
+export function nextRun(referenceDate = new Date()) {
+  const upcoming = runs
+    .map((run) => ({ run, ...nextOccurrence(run.weekday, referenceDate, run.startTime) }))
+    .sort((a, b) => a.daysAway - b.daysAway)[0];
+
+  let dayLabel;
+  if (upcoming.daysAway === 0) dayLabel = "Heute";
+  else if (upcoming.daysAway === 1) dayLabel = "Morgen";
+  else
+    dayLabel = new Intl.DateTimeFormat("de-DE", {
+      timeZone: "UTC",
+      weekday: "long",
+      day: "numeric",
+      month: "long",
+    }).format(berlinNoonUtc(upcoming.date));
+
+  return { run: upcoming.run, dayLabel };
 }
 
 /**
@@ -79,13 +112,13 @@ function durationBetween(start, end) {
  */
 export function buildRunEventSchema(referenceDate = new Date()) {
   return runs.map((run) => {
-    const occurrence = nextOccurrence(run.weekday, referenceDate);
+    const { date: occurrence } = nextOccurrence(run.weekday, referenceDate, run.endTime);
     const scheduleEnd = addDays(occurrence, 730); // rollierender 2-Jahres-Horizont
 
     return {
       "@type": "SportsEvent",
       name: run.title,
-      description: `${run.day} — Treffpunkt: ${run.meetingPoint}.`,
+      description: `${run.dayLabel}, ${run.timeLabel}. Treffpunkt: ${run.meetingPoint}.`,
       image: `${SITE_URL}logo.png`,
       startDate: toDateTime(occurrence, run.startTime),
       endDate: toDateTime(occurrence, run.endTime),
@@ -108,15 +141,6 @@ export function buildRunEventSchema(referenceDate = new Date()) {
           addressLocality: "Karlsruhe",
           addressCountry: "DE",
         },
-        ...(run.geo
-          ? {
-              geo: {
-                "@type": "GeoCoordinates",
-                latitude: run.geo.lat,
-                longitude: run.geo.lng,
-              },
-            }
-          : {}),
       },
       organizer: { "@type": "SportsClub", name: "Slow Running Club", url: SITE_URL },
       performer: { "@type": "SportsTeam", name: "Slow Running Club", url: SITE_URL },
