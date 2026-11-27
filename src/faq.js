@@ -18,7 +18,7 @@ export const faqItems = [
     id: "pace",
     question: "Wie schnell lauft ihr?",
     answer:
-      "Bewusst langsam. Montags in zwei Gruppen (ca. 9:00–9:30 und 8:00–8:30 min/km), samstags etwa 8:30–9:30 min/km. Wir passen das Tempo an und machen Pausen, wenn du möchtest — niemand wird abgehängt.",
+      "Bewusst langsam. Montags in zwei parallelen Gruppen mit je einem Guide (ca. 9:00 min/km über 4 km und 7:30 min/km über 5 km), samstags etwa 8:30–9:30 min/km. Wir passen das Tempo an und machen Pausen, wenn du möchtest — niemand wird abgehängt.",
   },
   {
     id: "strava",

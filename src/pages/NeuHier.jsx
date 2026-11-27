@@ -73,12 +73,20 @@ export default function NeuHier() {
               <h3>{run.title}</h3>
               <p className="new-here-meeting-day">{run.day}</p>
               <p>{run.meetingPoint}</p>
-              <p className="new-here-meeting-meta">
-                {run.distance}
-                {run.groups
-                  ? ` · ${run.groups.map((g) => g.time).join(" & ")}`
-                  : ` · ${run.pace}`}
-              </p>
+              {run.groups ? (
+                run.groups.map((g) => (
+                  <p key={g.name} className="new-here-meeting-meta">
+                    {g.name}: {g.distance} · {g.pace}
+                  </p>
+                ))
+              ) : (
+                <p className="new-here-meeting-meta">
+                  {run.distance} · {run.pace}
+                </p>
+              )}
+              {run.groupsNote ? (
+                <p className="new-here-meeting-meta">{run.groupsNote}</p>
+              ) : null}
               {run.afterRun ? (
                 <p className="new-here-meeting-after">{run.afterRun}</p>
               ) : null}

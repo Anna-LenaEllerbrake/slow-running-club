@@ -8,25 +8,26 @@ export const runs = [
   {
     id: "monday",
     title: "Slow Monday Runs",
-    day: "Montags, 18 Uhr & 18:45 Uhr",
+    day: "Montags, 18 Uhr",
     // ISO-Wochentag (1 = Montag … 7 = Sonntag) und Uhrzeiten fürs JSON-LD-Eventschema, siehe eventSchema.js
     weekday: 1,
     startTime: "18:00",
-    endTime: "19:30",
+    endTime: "19:00",
     meetingPoint: "Haltestelle Europahalle/Europabad",
     mapsUrl: mapsSearch("Europahalle/Europabad Karlsruhe"),
     mapsEmbedUrl: mapsEmbed("Europahalle/Europabad Karlsruhe"),
-    distance: "3,5 km",
+    distance: "4 oder 5 km",
+    groupsNote: "Beide Gruppen starten parallel um 18 Uhr — jede mit eigenem Guide.",
     groups: [
       {
         name: "Easy Pace Group",
-        time: "18 Uhr",
-        pace: "09:00–09:30 min/km",
+        distance: "4 km",
+        pace: "9:00 min/km",
       },
       {
         name: "Steady Pace Group",
-        time: "18:45 Uhr",
-        pace: "08:00–08:30 min/km",
+        distance: "5 km",
+        pace: "7:30 min/km",
       },
     ],
   },

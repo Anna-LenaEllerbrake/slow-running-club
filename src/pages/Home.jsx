@@ -139,11 +139,14 @@ export default function Home() {
                             <li key={group.name}>
                               <strong>{group.name}</strong>
                               <span>
-                                {group.time} · {group.pace}
+                                {group.distance} · {group.pace}
                               </span>
                             </li>
                           ))}
                         </ul>
+                        {run.groupsNote ? (
+                          <p className="run-groups-note">{run.groupsNote}</p>
+                        ) : null}
                       </dd>
                     </div>
                   ) : (

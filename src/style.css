@@ -866,6 +866,12 @@ h1 {
   font-size: 0.92rem;
 }
 
+.run-groups-note {
+  margin: 0.6rem 0 0;
+  color: var(--text-soft);
+  font-size: 0.9rem;
+}
+
 main {
   display: grid;
   gap: 1rem;
