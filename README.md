@@ -42,6 +42,31 @@ Ab dann ist der Ablauf:
 - Push auf `main`
 - Amplify deployed automatisch
 
+## Squad-Dienstplan (`/squad`)
+
+Squad-Mitglieder melden sich unter `slowrunningclub.de/squad` an und tragen sich als Pacer für die Gruppen der nächsten 8 Wochen ein. Die Termine kommen automatisch aus `src/runs.js`.
+
+Das Backend liegt in `amplify/` (Amplify Gen 2): Login über Amazon Cognito, Einträge in DynamoDB. Amplify baut es bei jedem Push mit (`backend`-Phase in `amplify.yml`).
+
+### Einmalig einrichten
+
+1. In IAM eine Rolle für den AWS-Service Amplify mit dem Anwendungsfall „Amplify - Backend Deployment“ anlegen (Policy `AdministratorAccess-Amplify`) und sie in der Amplify-Konsole unter **App-Einstellungen → IAM-Rollen** als Servicerolle auswählen.
+2. Branch pushen. Nach dem Deployment gibt es einen Cognito-Userpool und eine Datenbank.
+3. In der Amplify-Konsole unter **Authentication → User management** dich selbst anlegen und in die Gruppe `ADMINS` aufnehmen. Admins dürfen auch Einträge anderer austragen.
+
+### Neue Squad-Mitglieder einladen
+
+In der Amplify-Konsole unter **Authentication → User management → Create user** die E-Mail-Adresse eintragen und „Einladung per E-Mail senden" wählen. Die Person bekommt ein vorläufiges Passwort, legt beim ersten Login ein eigenes fest und gibt ihren Vornamen an. Selbst registrieren kann sich niemand.
+
+### Lokal testen
+
+```bash
+npx ampx sandbox   # eigenes Test-Backend, schreibt amplify_outputs.json
+npm run dev
+```
+
+Ohne `amplify_outputs.json` baut die Seite trotzdem, `/squad` zeigt dann nur einen Hinweis.
+
 ## Nächste sinnvolle Schritte
 
 - Impressum und Datenschutz als eigene Seite

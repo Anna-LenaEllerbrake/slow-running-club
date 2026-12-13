@@ -1,4 +1,5 @@
 User-agent: *
 Allow: /
+Disallow: /squad
 
 Sitemap: https://slowrunningclub.de/sitemap.xml

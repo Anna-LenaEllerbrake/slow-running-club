@@ -13,7 +13,7 @@ export default function Datenschutz() {
 
       <section className="card">
         <h1>Datenschutzerklärung</h1>
-        <p className="legal-meta">Stand: November 2026</p>
+        <p className="legal-meta">Stand: Dezember 2026</p>
 
         <h2>1. Verantwortliche</h2>
         <p>
@@ -66,7 +66,30 @@ export default function Datenschutz() {
           sind, spätestens nach Ablauf gesetzlicher Aufbewahrungsfristen.
         </p>
 
-        <h2>5. Links zu Instagram, Strava und Google Maps</h2>
+        <h2>5. Login für den Slow Running Squad</h2>
+        <p>
+          Mitglieder unseres Slow Running Squad können sich unter /squad
+          anmelden und in einen Dienstplan eintragen, welche Läufe sie als
+          Pacer begleiten. Dafür speichern wir E-Mail-Adresse, Vorname, ein
+          verschlüsseltes Passwort und die Einträge im Dienstplan. Den
+          Vornamen sehen nur andere angemeldete Squad-Mitglieder.
+        </p>
+        <p>
+          Die Anmeldung läuft über <strong>Amazon Cognito</strong>, die
+          Einträge liegen in einer Datenbank bei{" "}
+          <strong>Amazon Web Services</strong> (Amazon Web Services EMEA SARL)
+          in Rechenzentren in der EU. Für die Anmeldung speichert dein Browser
+          Anmelde-Tokens im lokalen Speicher. Sie sind technisch notwendig und
+          werden beim Abmelden gelöscht.
+        </p>
+        <p>
+          Rechtsgrundlage: Art. 6 Abs. 1 lit. b und f DSGVO (Organisation der
+          gemeinsamen Läufe). Wenn du nicht mehr im Squad mitmachst, löschen
+          wir dein Konto und deine Einträge. Eine kurze Nachricht an uns
+          genügt.
+        </p>
+
+        <h2>6. Links zu Instagram, Strava und Google Maps</h2>
         <p>
           Unsere Website enthält Links zu{" "}
           <strong>Instagram</strong> (Meta), <strong>Strava</strong> und{" "}
@@ -104,14 +127,14 @@ export default function Datenschutz() {
           </a>
         </p>
 
-        <h2>6. Cookies</h2>
+        <h2>7. Cookies</h2>
         <p>
           Diese Website verwendet <strong>keine Cookies</strong> zu Analyse- oder
           Marketingzwecken. Schriftarten liefern wir selbst aus, beim Aufruf der
           Seite wird keine Verbindung zu Google Fonts aufgebaut.
         </p>
 
-        <h2>7. Deine Rechte</h2>
+        <h2>8. Deine Rechte</h2>
         <p>Du hast gegenüber uns u. a. folgende Rechte:</p>
         <ul className="legal-list">
           <li>Auskunft über deine gespeicherten Daten (Art. 15 DSGVO)</li>
@@ -130,7 +153,7 @@ export default function Datenschutz() {
           <a href={`mailto:${contactEmail}`}>{contactEmail}</a>.
         </p>
 
-        <h2>8. Änderungen</h2>
+        <h2>9. Änderungen</h2>
         <p>
           Wir passen diese Datenschutzerklärung an, wenn sich unsere Website oder
           die Rechtslage ändert. Die jeweils aktuelle Version findest du auf

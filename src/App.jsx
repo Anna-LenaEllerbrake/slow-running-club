@@ -1,4 +1,4 @@
-import { useEffect } from "preact/hooks";
+import { useEffect, useState } from "preact/hooks";
 import Router, { route } from "preact-router";
 import Footer from "./Footer.jsx";
 import Datenschutz from "./pages/Datenschutz.jsx";
@@ -13,6 +13,15 @@ function Redirect({ to }) {
   return null;
 }
 
+// Der Squad-Bereich bringt das Amplify-SDK mit und wird deshalb erst bei Bedarf geladen.
+function SquadRoute() {
+  const [Page, setPage] = useState(null);
+  useEffect(() => {
+    import("./pages/Squad.jsx").then((module) => setPage(() => module.default));
+  }, []);
+  return Page ? <Page /> : <main className="container squad-page"><p>Lädt …</p></main>;
+}
+
 export default function App() {
   return (
     <>
@@ -20,6 +29,7 @@ export default function App() {
         <Home path="/" />
         <Impressum path="/impressum" />
         <Datenschutz path="/datenschutz" />
+        <SquadRoute path="/squad" />
         <Redirect path="/neu-hier" to="/#so-laeufts" />
         <Redirect path="/was-ist-slow-running" to="/#warum" />
         <Redirect path="/faq" to="/#faq" />

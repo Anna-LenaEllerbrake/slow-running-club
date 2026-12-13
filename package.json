@@ -11,11 +11,19 @@
   "dependencies": {
     "@fontsource/fredoka": "^5.3.0",
     "@fontsource/open-sans": "^5.3.0",
+    "aws-amplify": "^6.22.2",
     "preact": "^10.26.9",
     "preact-router": "^4.1.2"
   },
   "devDependencies": {
+    "@aws-amplify/backend": "^1.25.1",
+    "@aws-amplify/backend-cli": "^1.10.1",
     "@preact/preset-vite": "^2.10.2",
+    "aws-cdk-lib": "^2.279.0",
+    "constructs": "^10.8.1",
+    "esbuild": "^0.28.2",
+    "tsx": "^4.23.16",
+    "typescript": "^5.9.3",
     "vite": "^7.2.0"
   }
 }

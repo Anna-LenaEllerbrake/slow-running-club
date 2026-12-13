@@ -18,7 +18,7 @@ function pad(n) {
 }
 
 /** Kalenderdatum und Uhrzeit in Berlin für einen gegebenen Zeitpunkt. */
-function berlinParts(date) {
+export function berlinParts(date) {
   const parts = new Intl.DateTimeFormat("en-CA", {
     timeZone: TIME_ZONE,
     year: "numeric",
@@ -38,7 +38,7 @@ function berlinParts(date) {
 }
 
 // 12 Uhr UTC liegt für jedes Berliner Kalenderdatum sicher außerhalb der DST-Umstellung (nachts).
-function berlinNoonUtc({ year, month, day }) {
+export function berlinNoonUtc({ year, month, day }) {
   return new Date(Date.UTC(year, month - 1, day, 12));
 }
 
@@ -51,7 +51,7 @@ function berlinOffset(date) {
   return raw.replace("GMT", "") || "+00:00";
 }
 
-function addDays({ year, month, day }, amount) {
+export function addDays({ year, month, day }, amount) {
   const d = new Date(Date.UTC(year, month - 1, day + amount));
   return { year: d.getUTCFullYear(), month: d.getUTCMonth() + 1, day: d.getUTCDate() };
 }
@@ -71,7 +71,7 @@ function nextOccurrence(isoWeekday, referenceDate, cutoff) {
   return { date: addDays(now, diff), daysAway: diff };
 }
 
-function formatDate({ year, month, day }) {
+export function formatDate({ year, month, day }) {
   return `${year}-${pad(month)}-${pad(day)}`;
 }
 

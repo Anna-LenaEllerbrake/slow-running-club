@@ -1,3 +1,7 @@
 node_modules
 dist
 .DS_Store
+
+# Amplify: wird beim Deployment bzw. von `npx ampx sandbox` erzeugt
+amplify_outputs.json
+.amplify
