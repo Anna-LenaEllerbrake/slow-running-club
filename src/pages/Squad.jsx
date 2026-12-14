@@ -63,7 +63,7 @@ function useNoIndex() {
 }
 
 export default function Squad() {
-  useDocumentTitle("Squad-Dienstplan");
+  useDocumentTitle("Pacer-Plan");
   useNoIndex();
 
   // null = wird geprüft, false = abgemeldet, sonst Objekt mit Infos zur Person
@@ -101,7 +101,7 @@ export default function Squad() {
   if (!backendReady) {
     content = (
       <p>
-        Der Dienstplan ist noch nicht eingerichtet. Das Backend fehlt
+        Der Pacer-Plan ist noch nicht eingerichtet. Das Backend fehlt
         (amplify_outputs.json).
       </p>
     );
@@ -121,7 +121,7 @@ export default function Squad() {
         <Link href="/">← Zurück zur Startseite</Link>
       </p>
       <p className="eyebrow">Slow Running Squad</p>
-      <h1>Pacer-Dienstplan</h1>
+      <h1>Pacer-Plan</h1>
       {content}
     </main>
   );
@@ -219,7 +219,7 @@ function LoginForm({ onSignedIn }) {
       <h2>{titles[step]}</h2>
       {step === "signIn" && (
         <p>
-          Der Dienstplan ist nur für den Squad. Du möchtest auch Läufe begleiten?
+          Der Pacer-Plan ist nur für den Squad. Du möchtest auch Läufe begleiten?
           Schreib uns an <a href={`mailto:${contactEmail}`}>{contactEmail}</a>.
         </p>
       )}
@@ -324,7 +324,7 @@ function NameForm({ onSaved }) {
   return (
     <form className="card squad-form" onSubmit={submit}>
       <h2>Wie heißt du?</h2>
-      <p>Dein Name steht im Dienstplan bei den Läufen, die du begleitest.</p>
+      <p>Dein Name steht im Pacer-Plan bei den Läufen, die du begleitest.</p>
       <label>
         Vorname
         <input
@@ -384,7 +384,7 @@ function Roster({ user, onSignOut }) {
 
   useEffect(() => {
     loadShifts().catch(() =>
-      setError("Der Dienstplan konnte nicht geladen werden. Lade die Seite bitte neu.")
+      setError("Der Pacer-Plan konnte nicht geladen werden. Lade die Seite bitte neu.")
     );
   }, []);
 
@@ -544,7 +544,7 @@ function Roster({ user, onSignOut }) {
       </div>
 
       {error && <p className="squad-error" role="alert">{error}</p>}
-      {!shifts && !error && <p>Dienstplan lädt …</p>}
+      {!shifts && !error && <p>Pacer-Plan lädt …</p>}
 
       {shifts && (
         <div className="roster">

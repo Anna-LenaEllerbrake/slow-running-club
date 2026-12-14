@@ -2,7 +2,7 @@
 #
 # Content-Security-Policy: Die Seite darf nur eigene Skripte, Styles, Bilder und
 # Schriften laden. Verbindungen nach außen sind nur zu Amazon Cognito (Login) und
-# AppSync (Dienstplan-Datenbank) in Frankfurt erlaubt. Wer neue externe Inhalte
+# AppSync (Datenbank des Pacer-Plans) in Frankfurt erlaubt. Wer neue externe Inhalte
 # einbindet (z. B. eine eingebettete Karte), muss sie hier freigeben.
 customHeaders:
   - pattern: "**"

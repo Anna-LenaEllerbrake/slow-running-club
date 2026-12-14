@@ -27,7 +27,7 @@ export const auth = defineAuth({
     },
   },
   userAttributes: {
-    // Vorname, der im Dienstplan angezeigt wird
+    // Vorname, der im Pacer-Plan angezeigt wird
     givenName: { required: false, mutable: true },
   },
   // Freiwillige Zwei-Faktor-Anmeldung per Authenticator-App (TOTP).

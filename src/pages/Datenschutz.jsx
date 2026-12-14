@@ -76,9 +76,9 @@ export default function Datenschutz() {
         <h2>5. Login für den Slow Running Squad</h2>
         <p>
           Mitglieder unseres Slow Running Squad können sich unter /squad
-          anmelden und in einen Dienstplan eintragen, welche Läufe sie als
+          anmelden und in einen Pacer-Plan eintragen, welche Läufe sie als
           Pacer begleiten. Dafür speichern wir E-Mail-Adresse, Vorname, ein
-          verschlüsseltes Passwort und die Einträge im Dienstplan. Den
+          verschlüsseltes Passwort und die Einträge im Pacer-Plan. Den
           Vornamen sehen nur andere angemeldete Squad-Mitglieder.
         </p>
         <p>

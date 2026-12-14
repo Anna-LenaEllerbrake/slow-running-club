@@ -42,7 +42,7 @@ Ab dann ist der Ablauf:
 - Push auf `main`
 - Amplify deployed automatisch
 
-## Squad-Dienstplan (`/squad`)
+## Pacer-Plan (`/squad`)
 
 Squad-Mitglieder melden sich unter `slowrunningclub.de/squad` an und tragen sich als Pacer für die Gruppen der nächsten 8 Wochen ein. Pro Gruppe können sich mehrere Pacer eintragen, jede Person einmal. Die Termine kommen automatisch aus `src/runs.js`.
 
@@ -50,10 +50,10 @@ Das Backend liegt in `amplify/` (Amplify Gen 2): Login über Amazon Cognito, Ein
 
 ### Ausfalltermine
 
-Admins sagen einen Lauf im Dienstplan über „Lauf absagen“ an der jeweiligen Terminkarte ab, optional mit Grund. Über „Absage zurücknehmen“ findet er wieder statt. Die Absagen liegen in der Datenbank (Modell `RunCancellation`) und wirken sofort ohne Deployment:
+Admins sagen einen Lauf im Pacer-Plan über „Lauf absagen“ an der jeweiligen Terminkarte ab, optional mit Grund. Über „Absage zurücknehmen“ findet er wieder statt. Die Absagen liegen in der Datenbank (Modell `RunCancellation`) und wirken sofort ohne Deployment:
 
 - Die Startseite überspringt den Termin beim „Nächsten Lauf“, und die Laufkarte zeigt die Absage 4 Wochen vorher.
-- Im Dienstplan ist der Termin als „Fällt aus“ markiert, Eintragen ist dort nicht möglich. Admins sehen, wer eingetragen war.
+- Im Pacer-Plan ist der Termin als „Fällt aus“ markiert, Eintragen ist dort nicht möglich. Admins sehen, wer eingetragen war.
 
 Die Startseite liest die Absagen ohne Login über einen öffentlichen API-Schlüssel, der nur Lesezugriff auf die Absagen hat. Er gilt 365 Tage und wird bei jedem Deployment neu verlängert. Wird die Seite länger als ein Jahr nicht neu gebaut, zeigt die Startseite keine Absagen mehr an. Dann einfach einen Build in Amplify neu starten.
 
@@ -81,7 +81,7 @@ Die Mails kommen von squad@slowrunningclub.de über Amazon SES. So wurde der Abs
 
 ### Zwei-Faktor-Anmeldung
 
-Jedes Squad-Mitglied kann unter dem Dienstplan im Abschnitt „Sicherheit“ eine Authenticator-App einrichten. Das ist freiwillig. Für Admin-Konten wird es dringend empfohlen. Wer das Handy verliert, kann die Zwei-Faktor-Anmeldung nicht selbst zurücksetzen. In der AWS-Konsole unter Cognito → Benutzer lässt sie sich für die Person ausschalten.
+Jedes Squad-Mitglied kann unter dem Pacer-Plan im Abschnitt „Sicherheit“ eine Authenticator-App einrichten. Das ist freiwillig. Für Admin-Konten wird es dringend empfohlen. Wer das Handy verliert, kann die Zwei-Faktor-Anmeldung nicht selbst zurücksetzen. In der AWS-Konsole unter Cognito → Benutzer lässt sie sich für die Person ausschalten.
 
 ### Lokal testen
 

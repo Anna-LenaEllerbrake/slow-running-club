@@ -2,7 +2,7 @@ import { a, defineData, type ClientSchema } from "@aws-amplify/backend";
 
 const schema = a.schema({
   /**
-   * Ein Pacer-Eintrag im Dienstplan. Pro Lauf, Datum und Gruppe können sich
+   * Ein Pacer-Eintrag im Pacer-Plan. Pro Lauf, Datum und Gruppe können sich
    * mehrere Pacer eintragen, jede Person aber nur einmal: Die slotId enthält
    * die Person und ist der Primärschlüssel, ein doppelter Eintrag schlägt
    * deshalb in der Datenbank fehl. Zu welcher Gruppe ein Eintrag gehört,
