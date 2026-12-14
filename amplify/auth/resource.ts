@@ -27,6 +27,12 @@ export const auth = defineAuth({
     // Vorname, der im Dienstplan angezeigt wird
     givenName: { required: false, mutable: true },
   },
+  // Freiwillige Zwei-Faktor-Anmeldung per Authenticator-App (TOTP).
+  // Einrichten lässt sie sich im Squad-Bereich unter „Sicherheit“.
+  multifactor: {
+    mode: "OPTIONAL",
+    totp: true,
+  },
   // Mitglieder dieser Gruppe dürfen auch Einträge anderer entfernen.
   groups: ["ADMINS"],
 });

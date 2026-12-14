@@ -4,14 +4,19 @@ import {
   confirmResetPassword,
   confirmSignIn,
   fetchAuthSession,
+  fetchMFAPreference,
   fetchUserAttributes,
   getCurrentUser,
   resetPassword,
+  setUpTOTP,
   signIn,
   signOut,
+  updateMFAPreference,
   updateUserAttributes,
+  verifyTOTPSetup,
 } from "aws-amplify/auth";
 import { generateClient } from "aws-amplify/data";
+import { renderSVG } from "uqr";
 import { backendReady } from "../amplify.js";
 import { contactEmail } from "../config.js";
 import { ROSTER_WEEKS, todayInBerlin, upcomingRunDates } from "../roster.js";
@@ -116,7 +121,7 @@ export default function Squad() {
 }
 
 function LoginForm({ onSignedIn }) {
-  // signIn | newPassword | forgot | reset
+  // signIn | newPassword | totp | forgot | reset
   const [step, setStep] = useState("signIn");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -147,6 +152,9 @@ function LoginForm({ onSignedIn }) {
     ) {
       setPassword("");
       setStep("newPassword");
+    } else if (result.nextStep?.signInStep === "CONFIRM_SIGN_IN_WITH_TOTP_CODE") {
+      setCode("");
+      setStep("totp");
     } else if (result.nextStep?.signInStep === "RESET_PASSWORD") {
       setStep("forgot");
     } else {
@@ -160,6 +168,18 @@ function LoginForm({ onSignedIn }) {
       run(async () => handleNextStep(await signIn({ username: email.trim(), password })));
     } else if (step === "newPassword") {
       run(async () => handleNextStep(await confirmSignIn({ challengeResponse: password })));
+    } else if (step === "totp") {
+      run(async () => {
+        try {
+          handleNextStep(await confirmSignIn({ challengeResponse: code.replace(/\s/g, "") }));
+        } catch (e) {
+          // Die Anmeldesitzung gilt nur wenige Minuten.
+          if (e?.name !== "NotAuthorizedException") throw e;
+          setStep("signIn");
+          setPassword("");
+          setError("Die Anmeldung ist abgelaufen. Bitte melde dich noch einmal an.");
+        }
+      });
     } else if (step === "forgot") {
       run(async () => {
         await resetPassword({ username: email.trim() });
@@ -182,6 +202,7 @@ function LoginForm({ onSignedIn }) {
   const titles = {
     signIn: "Anmelden",
     newPassword: "Eigenes Passwort festlegen",
+    totp: "Code aus der App",
     forgot: "Passwort vergessen",
     reset: "Neues Passwort festlegen",
   };
@@ -211,6 +232,20 @@ function LoginForm({ onSignedIn }) {
           />
         </label>
       )}
+      {step === "totp" && (
+        <label>
+          6-stelliger Code aus deiner Authenticator-App
+          <input
+            inputMode="numeric"
+            autoComplete="one-time-code"
+            pattern="[0-9 ]*"
+            required
+            autoFocus
+            value={code}
+            onInput={(e) => setCode(e.currentTarget.value)}
+          />
+        </label>
+      )}
       {step === "reset" && (
         <label>
           Code aus der E-Mail
@@ -223,7 +258,7 @@ function LoginForm({ onSignedIn }) {
           />
         </label>
       )}
-      {step !== "forgot" && (
+      {step !== "forgot" && step !== "totp" && (
         <label>
           {step === "signIn" ? "Passwort" : "Neues Passwort"}
           <input
@@ -244,7 +279,8 @@ function LoginForm({ onSignedIn }) {
         <button className="button" type="submit" disabled={busy}>
           {busy
             ? "Einen Moment …"
-            : { signIn: "Anmelden", forgot: "Code schicken" }[step] ?? "Speichern"}
+            : { signIn: "Anmelden", totp: "Bestätigen", forgot: "Code schicken" }[step] ??
+              "Speichern"}
         </button>
         {step === "signIn" ? (
           <button type="button" className="link-button" onClick={() => setStep("forgot")}>
@@ -481,6 +517,142 @@ function Roster({ user, onSignOut }) {
           {visibleDates.length === 0 && <p>Alle Plätze sind besetzt. Danke euch!</p>}
         </div>
       )}
+
+      <SecuritySettings user={user} />
     </>
+  );
+}
+
+/** Freiwillige Zwei-Faktor-Anmeldung mit einer Authenticator-App (TOTP). */
+function SecuritySettings({ user }) {
+  // null = wird geprüft, sonst true/false
+  const [enabled, setEnabled] = useState(null);
+  const [setup, setSetup] = useState(null); // { qr, secret }
+  const [code, setCode] = useState("");
+  const [error, setError] = useState("");
+  const [info, setInfo] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    fetchMFAPreference()
+      .then((pref) => setEnabled(Boolean(pref.enabled?.includes("TOTP"))))
+      .catch(() => setEnabled(false));
+  }, []);
+
+  async function run(action) {
+    setBusy(true);
+    setError("");
+    setInfo("");
+    try {
+      await action();
+    } catch (e) {
+      setError(errorText(e));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const startSetup = () =>
+    run(async () => {
+      const details = await setUpTOTP();
+      const uri = details.getSetupUri("Slow Running Club", user.email).toString();
+      const svg = renderSVG(uri, { whiteColor: "#ffffff", blackColor: "#000000" });
+      setSetup({
+        qr: `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`,
+        secret: details.sharedSecret,
+      });
+      setCode("");
+    });
+
+  const finishSetup = (event) => {
+    event.preventDefault();
+    run(async () => {
+      await verifyTOTPSetup({ code: code.replace(/\s/g, "") });
+      await updateMFAPreference({ totp: "PREFERRED" });
+      setSetup(null);
+      setEnabled(true);
+      setInfo("Fertig! Ab jetzt fragen wir beim Login nach dem Code aus deiner App.");
+    });
+  };
+
+  const disable = () => {
+    if (!confirm("Zwei-Faktor-Anmeldung wirklich ausschalten?")) return;
+    run(async () => {
+      await updateMFAPreference({ totp: "DISABLED" });
+      setEnabled(false);
+      setInfo("Die Zwei-Faktor-Anmeldung ist ausgeschaltet.");
+    });
+  };
+
+  return (
+    <section className="card squad-security">
+      <h2>Sicherheit</h2>
+      {enabled === null && <p>Lädt …</p>}
+
+      {enabled === true && (
+        <>
+          <p>
+            <strong>Zwei-Faktor-Anmeldung ist an.</strong> Beim Login brauchst
+            du zusätzlich den Code aus deiner Authenticator-App.
+          </p>
+          <button type="button" className="link-button" disabled={busy} onClick={disable}>
+            Ausschalten
+          </button>
+        </>
+      )}
+
+      {enabled === false && !setup && (
+        <>
+          <p>
+            Schütz dein Konto mit einem zweiten Faktor. Beim Login gibst du dann
+            zusätzlich einen Code aus einer Authenticator-App ein, zum Beispiel
+            Google Authenticator, Microsoft Authenticator oder dem
+            Passwort-Manager deines Handys.
+            {user.isAdmin && " Für Admin-Konten empfehlen wir das dringend."}
+          </p>
+          <button type="button" className="button button-small" disabled={busy} onClick={startSetup}>
+            Zwei-Faktor-Anmeldung einrichten
+          </button>
+        </>
+      )}
+
+      {setup && (
+        <form className="squad-form" onSubmit={finishSetup}>
+          <ol className="squad-steps">
+            <li>Öffne deine Authenticator-App und scanne diesen QR-Code.</li>
+          </ol>
+          <img className="squad-qr" src={setup.qr} alt="QR-Code für die Authenticator-App" />
+          <p className="squad-secret">
+            Kein Scan möglich? Gib diesen Schlüssel von Hand ein:
+            <code>{setup.secret}</code>
+          </p>
+          <ol className="squad-steps" start={2}>
+            <li>Gib den 6-stelligen Code ein, den die App jetzt anzeigt.</li>
+          </ol>
+          <label>
+            Code aus der App
+            <input
+              inputMode="numeric"
+              autoComplete="one-time-code"
+              pattern="[0-9 ]*"
+              required
+              value={code}
+              onInput={(e) => setCode(e.currentTarget.value)}
+            />
+          </label>
+          <div className="squad-form-actions">
+            <button className="button" type="submit" disabled={busy}>
+              {busy ? "Einen Moment …" : "Bestätigen"}
+            </button>
+            <button type="button" className="link-button" onClick={() => setSetup(null)}>
+              Abbrechen
+            </button>
+          </div>
+        </form>
+      )}
+
+      {error && <p className="squad-error" role="alert">{error}</p>}
+      {info && <p className="squad-info">{info}</p>}
+    </section>
   );
 }

@@ -59,6 +59,10 @@ Das Backend liegt in `amplify/` (Amplify Gen 2): Login über Amazon Cognito, Ein
 
 In der Amplify-Konsole unter **Authentication → User management → Create user** die E-Mail-Adresse eintragen und „Einladung per E-Mail senden" wählen. Die Person bekommt ein vorläufiges Passwort, legt beim ersten Login ein eigenes fest und gibt ihren Vornamen an. Selbst registrieren kann sich niemand.
 
+### Zwei-Faktor-Anmeldung
+
+Jedes Squad-Mitglied kann unter dem Dienstplan im Abschnitt „Sicherheit“ eine Authenticator-App einrichten. Das ist freiwillig. Für Admin-Konten wird es dringend empfohlen. Wer das Handy verliert, kann die Zwei-Faktor-Anmeldung nicht selbst zurücksetzen. In der AWS-Konsole unter Cognito → Benutzer lässt sie sich für die Person ausschalten.
+
 ### Lokal testen
 
 ```bash
@@ -67,6 +71,10 @@ npm run dev
 ```
 
 Ohne `amplify_outputs.json` baut die Seite trotzdem, `/squad` zeigt dann nur einen Hinweis.
+
+## Sicherheits-Header
+
+`customHttp.yml` legt für alle Seiten Sicherheits-Header fest, darunter eine Content-Security-Policy. Sie erlaubt nur eigene Skripte, Styles, Bilder und Schriften sowie Verbindungen zu Cognito und AppSync in Frankfurt. Wer externe Inhalte einbindet, zum Beispiel eine eingebettete Karte oder ein Analyse-Skript, muss die Adresse dort freigeben. Sonst blockiert der Browser sie.
 
 ## Nächste sinnvolle Schritte
 
