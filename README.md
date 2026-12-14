@@ -50,7 +50,7 @@ Das Backend liegt in `amplify/` (Amplify Gen 2): Login über Amazon Cognito, Ein
 
 ### Einmalig einrichten
 
-1. In IAM eine Rolle für den AWS-Service Amplify mit dem Anwendungsfall „Amplify - Backend Deployment“ anlegen (Policy `AdministratorAccess-Amplify`) und sie in der Amplify-Konsole unter **App-Einstellungen → IAM-Rollen** als Servicerolle auswählen.
+1. In IAM eine Rolle für den AWS-Service Amplify mit dem Anwendungsfall „Amplify - Backend Deployment“ anlegen. Sie bekommt automatisch `AdministratorAccess-Amplify`. Zusätzlich `AmplifyBackendDeployFullAccess` anfügen, sonst scheitert das Deployment mit „not authorized to perform: ssm:GetParameter“. Dann die Rolle in der Amplify-Konsole unter **App-Einstellungen → IAM-Rollen** als Servicerolle auswählen.
 2. Branch pushen. Nach dem Deployment gibt es einen Cognito-Userpool und eine Datenbank.
 3. In der Amplify-Konsole unter **Authentication → User management** dich selbst anlegen und in die Gruppe `ADMINS` aufnehmen. Admins dürfen auch Einträge anderer austragen.
 
