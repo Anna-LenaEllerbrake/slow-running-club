@@ -78,7 +78,9 @@ export default function Datenschutz() {
           Die Anmeldung läuft über <strong>Amazon Cognito</strong>, die
           Einträge liegen in einer Datenbank bei{" "}
           <strong>Amazon Web Services</strong> (Amazon Web Services EMEA SARL)
-          in Rechenzentren in der EU. Für die Anmeldung speichert dein Browser
+          in Rechenzentren in der EU. E-Mails zur Anmeldung, etwa die Einladung
+          oder einen Code bei vergessenem Passwort, verschicken wir über Amazon
+          Cognito bzw. Amazon Simple Email Service. Für die Anmeldung speichert dein Browser
           Anmelde-Tokens im lokalen Speicher. Sie sind technisch notwendig und
           werden beim Abmelden gelöscht.
         </p>

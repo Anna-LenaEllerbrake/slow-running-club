@@ -1,25 +1,28 @@
 import { defineAuth } from "@aws-amplify/backend";
+import {
+  invitationBody,
+  invitationSubject,
+  verificationBody,
+  verificationSubject,
+} from "./emails";
 
 /**
  * Login für den Slow Running Squad.
  *
  * Es gibt keine offene Registrierung (siehe backend.ts): Neue Squad-Mitglieder
  * werden in der AWS-Konsole unter Cognito → Benutzer eingeladen und bekommen
- * dann diese E-Mail mit einem vorläufigen Passwort.
+ * dann eine E-Mail mit einem vorläufigen Passwort. Die Vorlagen stehen in emails.ts.
  */
 export const auth = defineAuth({
   loginWith: {
     email: {
+      // Code für „Passwort vergessen“
+      verificationEmailStyle: "CODE",
+      verificationEmailSubject: verificationSubject,
+      verificationEmailBody: (createCode) => verificationBody(createCode()),
       userInvitation: {
-        emailSubject: "Willkommen im Slow Running Squad",
-        emailBody: (username, code) =>
-          `Hallo!<br><br>` +
-          `Du kannst dich jetzt für den Pacer-Dienstplan anmelden: ` +
-          `<a href="https://slowrunningclub.de/squad">slowrunningclub.de/squad</a><br><br>` +
-          `E-Mail: ${username()}<br>` +
-          `Vorläufiges Passwort: ${code()}<br><br>` +
-          `Beim ersten Login legst du ein eigenes Passwort fest.<br><br>` +
-          `Bis bald beim Laufen!`,
+        emailSubject: invitationSubject,
+        emailBody: (username, code) => invitationBody(username(), code()),
       },
     },
   },

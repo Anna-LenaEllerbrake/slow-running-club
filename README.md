@@ -59,6 +59,17 @@ Das Backend liegt in `amplify/` (Amplify Gen 2): Login über Amazon Cognito, Ein
 
 In der Amplify-Konsole unter **Authentication → User management → Create user** die E-Mail-Adresse eintragen und „Einladung per E-Mail senden" wählen. Die Person bekommt ein vorläufiges Passwort, legt beim ersten Login ein eigenes fest und gibt ihren Vornamen an. Selbst registrieren kann sich niemand.
 
+### Login-Mails
+
+Text und Layout der Einladung und des Codes für „Passwort vergessen“ stehen in `amplify/auth/emails.ts`.
+
+Ohne weitere Einrichtung verschickt Cognito die Mails von no-reply@verificationemail.com, höchstens 50 pro Tag. Für den eigenen Absender squad@slowrunningclub.de:
+
+1. In der AWS-Konsole mit Region Frankfurt **Amazon SES → Identitäten → Identität erstellen** öffnen. „Domain“ wählen, `slowrunningclub.de` eintragen, Easy DKIM aktiv lassen und „DNS-Einträge in Route 53 veröffentlichen“ anhaken.
+2. Warten, bis die Identität als „Verifiziert“ angezeigt wird. Das dauert meist einige Minuten bis wenige Stunden.
+3. Unter **SES → Kontodashboard** Produktionszugriff anfordern. Als Art „Transaktional“ wählen und kurz beschreiben, dass nur Login-Mails an eingeladene Vereinsmitglieder verschickt werden. In der Sandbox gehen Mails nur an einzeln bestätigte Adressen.
+4. In `amplify/backend.ts` den Schalter `OWN_EMAIL_SENDER` auf `true` setzen und pushen.
+
 ### Zwei-Faktor-Anmeldung
 
 Jedes Squad-Mitglied kann unter dem Dienstplan im Abschnitt „Sicherheit“ eine Authenticator-App einrichten. Das ist freiwillig. Für Admin-Konten wird es dringend empfohlen. Wer das Handy verliert, kann die Zwei-Faktor-Anmeldung nicht selbst zurücksetzen. In der AWS-Konsole unter Cognito → Benutzer lässt sie sich für die Person ausschalten.
