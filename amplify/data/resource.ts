@@ -15,6 +15,16 @@ const schema = a.schema({
       runId: a.string().required(),
       group: a.string().required(),
       pacerName: a.string().required(),
+      // Wem der Eintrag gehört, setzt der Server beim Anlegen. Niemand darf das
+      // Feld nachträglich ändern, sonst ließen sich Einträge (und damit
+      // Erinnerungs-Mails) anderen Personen unterschieben.
+      owner: a
+        .string()
+        .authorization((allow) => [
+          allow.owner().to(["read", "delete"]),
+          allow.authenticated().to(["read"]),
+          allow.group("ADMINS").to(["read", "delete"]),
+        ]),
     })
     .identifier(["slotId"])
     .authorization((allow) => [

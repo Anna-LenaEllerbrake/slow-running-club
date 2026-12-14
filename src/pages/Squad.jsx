@@ -82,6 +82,7 @@ export default function Squad() {
         email: attributes.email,
         name: attributes.given_name ?? "",
         isAdmin: groups.includes("ADMINS"),
+        reminders: attributes["custom:reminders"] === "on",
       });
     } catch {
       setUser(false);
@@ -352,7 +353,7 @@ function Roster({ user, onSignOut }) {
   const [cancellations, setCancellations] = useState([]); // abgesagte Läufe
   const [error, setError] = useState("");
   const [busySlot, setBusySlot] = useState(null);
-  const [onlyOpen, setOnlyOpen] = useState(false);
+  const [filter, setFilter] = useState("all"); // all | open | mine
   const [cancelForm, setCancelForm] = useState(null); // { key, reason } beim Absagen
 
   /** Alle Datensätze eines Modells ab heute, über alle Seiten hinweg. */
@@ -412,9 +413,12 @@ function Roster({ user, onSignOut }) {
         legacy.push({ id: key, group: { name: group }, legacy: true });
       }
     }
-    // Der Filter zeigt nur Gruppen, für die noch niemand eingetragen ist.
-    if (onlyOpen) return runDate.slots.filter((slot) => !shiftsBySlot.has(slot.id));
-    return [...runDate.slots, ...legacy];
+    // „Ohne Pacer“ zeigt nur Gruppen, für die noch niemand eingetragen ist,
+    // „Meine Läufe“ nur die Gruppen, für die man selbst eingetragen ist.
+    if (filter === "open") return runDate.slots.filter((slot) => !shiftsBySlot.has(slot.id));
+    const all = [...runDate.slots, ...legacy];
+    if (filter === "mine") return all.filter((slot) => (shiftsBySlot.get(slot.id) ?? []).some(isMine));
+    return all;
   }
 
   async function claim(runDate, slot) {
@@ -488,7 +492,12 @@ function Roster({ user, onSignOut }) {
   }
 
   async function undoCancel(runDate, cancellation) {
-    if (!confirm(`Die Absage für ${runDate.label} zurücknehmen? Der Lauf findet dann wieder statt.`)) return;
+    if (
+      !confirm(
+        `Die Absage für ${runDate.label} zurücknehmen? Der Lauf findet dann wieder statt, und alle Eingetragenen bekommen eine E-Mail.`
+      )
+    )
+      return;
     setBusySlot(runDate.key);
     setError("");
     try {
@@ -510,7 +519,19 @@ function Roster({ user, onSignOut }) {
   const myCount = (shifts ?? []).filter(
     (shift) => isMine(shift) && !cancellationFor(cancellations, shift.runId, shift.date)
   ).length;
-  const visibleDates = onlyOpen ? activeDates.filter((d) => d.slots.some(isOpen)) : runDates;
+  const isMineOn = (d) =>
+    (shifts ?? []).some((s) => s.date === d.date && s.runId === d.run.id && isMine(s));
+  const visibleDates =
+    filter === "open"
+      ? activeDates.filter((d) => d.slots.some(isOpen))
+      : filter === "mine"
+        ? runDates.filter(isMineOn)
+        : runDates;
+  const filters = [
+    ["all", "Alle Läufe"],
+    ["open", "Ohne Pacer"],
+    ["mine", "Meine Läufe"],
+  ];
 
   return (
     <>
@@ -529,14 +550,18 @@ function Roster({ user, onSignOut }) {
           )}
         </p>
         <div className="squad-bar-actions">
-          <label className="squad-toggle">
-            <input
-              type="checkbox"
-              checked={onlyOpen}
-              onChange={(e) => setOnlyOpen(e.currentTarget.checked)}
-            />
-            Nur Gruppen ohne Pacer
-          </label>
+          <div className="squad-filter" role="group" aria-label="Läufe filtern">
+            {filters.map(([value, label]) => (
+              <button
+                key={value}
+                type="button"
+                aria-pressed={filter === value}
+                onClick={() => setFilter(value)}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
           <button type="button" className="link-button" onClick={onSignOut}>
             Abmelden
           </button>
@@ -593,7 +618,7 @@ function Roster({ user, onSignOut }) {
                 {formOpen && (
                   <form className="squad-form roster-cancel-form" onSubmit={(e) => cancelRun(e, runDate)}>
                     <label>
-                      Grund (optional, steht auch auf der Startseite)
+                      Grund (optional, steht auf der Startseite und in der E-Mail)
                       <input
                         maxLength={60}
                         placeholder="z. B. Glatteis"
@@ -687,11 +712,66 @@ function Roster({ user, onSignOut }) {
               </section>
             );
           })}
-          {visibleDates.length === 0 && <p>Jede Gruppe hat einen Pacer. Danke euch!</p>}
+          {visibleDates.length === 0 && (
+            <p>
+              {filter === "mine"
+                ? `Du bist in den nächsten ${ROSTER_WEEKS} Wochen für keinen Lauf eingetragen.`
+                : "Jede Gruppe hat einen Pacer. Danke euch!"}
+            </p>
+          )}
         </div>
       )}
 
+      <Settings user={user} />
+    </>
+  );
+}
+
+/** Einstellungen: Erinnerungs-Mails und Zwei-Faktor-Anmeldung. */
+function Settings({ user }) {
+  return (
+    <section className="card squad-security">
+      <h2>Einstellungen</h2>
+      <ReminderSettings user={user} />
       <SecuritySettings user={user} />
+    </section>
+  );
+}
+
+/** Erinnerung per Mail am Tag vor dem eigenen Lauf. Standardmäßig aus. */
+function ReminderSettings({ user }) {
+  const [on, setOn] = useState(user.reminders);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+
+  async function toggle(event) {
+    const next = event.currentTarget.checked;
+    setBusy(true);
+    setError("");
+    try {
+      await updateUserAttributes({ userAttributes: { "custom:reminders": next ? "on" : "off" } });
+      setOn(next);
+    } catch (e) {
+      setError(errorText(e));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <>
+      <h3>Erinnerungen</h3>
+      <label className="squad-toggle">
+        <input type="checkbox" checked={on} disabled={busy} onChange={toggle} />
+        Am Tag vor meinem Lauf per E-Mail erinnern
+      </label>
+      <p className="squad-hint">
+        Die Erinnerung kommt um 9 Uhr mit Uhrzeit, Treffpunkt und deiner Gruppe.
+        Wird ein Lauf abgesagt, bekommst du immer eine E-Mail, auch ohne Erinnerungen.
+        {user.isAdmin &&
+          " Als Admin bekommst du außerdem eine E-Mail, wenn 2 Tage oder 1 Tag vor einem Lauf eine Gruppe noch keinen Pacer hat."}
+      </p>
+      {error && <p className="squad-error" role="alert">{error}</p>}
     </>
   );
 }
@@ -758,8 +838,8 @@ function SecuritySettings({ user }) {
   };
 
   return (
-    <section className="card squad-security">
-      <h2>Sicherheit</h2>
+    <>
+      <h3>Zwei-Faktor-Anmeldung</h3>
       {enabled === null && <p>Lädt …</p>}
 
       {enabled === true && (
@@ -826,6 +906,6 @@ function SecuritySettings({ user }) {
 
       {error && <p className="squad-error" role="alert">{error}</p>}
       {info && <p className="squad-info">{info}</p>}
-    </section>
+    </>
   );
 }

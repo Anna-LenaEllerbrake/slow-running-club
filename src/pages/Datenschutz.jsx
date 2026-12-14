@@ -92,6 +92,15 @@ export default function Datenschutz() {
           werden beim Abmelden gelöscht.
         </p>
         <p>
+          Wir nutzen deine E-Mail-Adresse außerdem für Nachrichten rund um deine
+          Läufe: Wird ein Lauf abgesagt, für den du eingetragen bist, bekommst du
+          eine E-Mail. Auf Wunsch erinnern wir dich am Tag vor deinem Lauf. Das
+          ist standardmäßig ausgeschaltet und lässt sich im Pacer-Plan jederzeit
+          ändern. Admins bekommen eine E-Mail, wenn kurz vor einem Lauf noch
+          eine Gruppe ohne Pacer ist. Wir verschicken diese E-Mails über Amazon
+          Simple Email Service.
+        </p>
+        <p>
           Rechtsgrundlage: Art. 6 Abs. 1 lit. b und f DSGVO (Organisation der
           gemeinsamen Läufe). Wenn du nicht mehr im Squad mitmachst, löschen
           wir dein Konto und deine Einträge. Eine kurze Nachricht an uns

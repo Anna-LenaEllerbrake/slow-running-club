@@ -48,6 +48,16 @@ Squad-Mitglieder melden sich unter `slowrunningclub.de/squad` an und tragen sich
 
 Das Backend liegt in `amplify/` (Amplify Gen 2): Login über Amazon Cognito, Einträge in DynamoDB. Amplify baut es bei jedem Push mit (`backend`-Phase in `amplify.yml`).
 
+### Benachrichtigungen
+
+Alle Mails kommen von squad@slowrunningclub.de über Amazon SES. Die Vorlagen stehen in `amplify/shared/notification-emails.ts`, das gemeinsame Layout in `amplify/shared/email-layout.ts`.
+
+- **Erinnerung:** Jeden Morgen um 9 Uhr bekommen Pacer, die für morgen eingetragen sind, eine Erinnerung. Das ist standardmäßig aus. Jede Person schaltet es im Pacer-Plan unter „Einstellungen“ ein.
+- **Gruppe ohne Pacer:** Ebenfalls um 9 Uhr bekommen alle Mitglieder der Gruppe ADMINS eine Mail, wenn morgen oder übermorgen eine Gruppe keinen Pacer hat.
+- **Absage:** Sagt ein Admin einen Lauf ab, bekommen alle dafür Eingetragenen sofort eine Mail. Wird die Absage zurückgenommen, bekommen sie die Nachricht, dass der Lauf doch stattfindet.
+
+Die tägliche Funktion steht in `amplify/functions/daily-notifications`, die für Absagen in `amplify/functions/cancellation-notifications`. Ihre Protokolle findest du in der AWS-Konsole unter CloudWatch → Protokollgruppen.
+
 ### Ausfalltermine
 
 Admins sagen einen Lauf im Pacer-Plan über „Lauf absagen“ an der jeweiligen Terminkarte ab, optional mit Grund. Über „Absage zurücknehmen“ findet er wieder statt. Die Absagen liegen in der Datenbank (Modell `RunCancellation`) und wirken sofort ohne Deployment:

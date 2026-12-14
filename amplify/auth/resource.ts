@@ -29,6 +29,9 @@ export const auth = defineAuth({
   userAttributes: {
     // Vorname, der im Pacer-Plan angezeigt wird
     givenName: { required: false, mutable: true },
+    // Erinnerung per Mail am Tag vor dem eigenen Lauf: "on" oder "off".
+    // Fehlt der Wert, gibt es keine Erinnerung.
+    "custom:reminders": { dataType: "String", mutable: true, maxLen: 3 },
   },
   // Freiwillige Zwei-Faktor-Anmeldung per Authenticator-App (TOTP).
   // Einrichten lässt sie sich im Squad-Bereich unter „Sicherheit“.
