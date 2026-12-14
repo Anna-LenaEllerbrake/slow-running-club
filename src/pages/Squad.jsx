@@ -400,6 +400,8 @@ function Roster({ user, onSignOut }) {
         legacy.push({ id: key, group: { name: group }, legacy: true });
       }
     }
+    // Der Filter zeigt nur Gruppen, für die noch niemand eingetragen ist.
+    if (onlyOpen) return runDate.slots.filter((slot) => !shiftsBySlot.has(slot.id));
     return [...runDate.slots, ...legacy];
   }
 
