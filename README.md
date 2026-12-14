@@ -63,7 +63,7 @@ In der Amplify-Konsole unter **Authentication → User management → Create use
 
 Text und Layout der Einladung und des Codes für „Passwort vergessen“ stehen in `amplify/auth/emails.ts`.
 
-Ohne weitere Einrichtung verschickt Cognito die Mails von no-reply@verificationemail.com, höchstens 50 pro Tag. Für den eigenen Absender squad@slowrunningclub.de:
+Die Mails kommen von squad@slowrunningclub.de über Amazon SES. So wurde der Absender eingerichtet:
 
 1. In der AWS-Konsole mit Region Frankfurt **Amazon SES → Identitäten → Identität erstellen** öffnen. „Domain“ wählen, `slowrunningclub.de` eintragen, Easy DKIM aktiv lassen und „DNS-Einträge in Route 53 veröffentlichen“ anhaken.
 2. Warten, bis die Identität als „Verifiziert“ angezeigt wird. Das dauert meist einige Minuten bis wenige Stunden.
