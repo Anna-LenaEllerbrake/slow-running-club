@@ -51,8 +51,9 @@ Das Backend liegt in `amplify/` (Amplify Gen 2): Login über Amazon Cognito, Ein
 ### Einmalig einrichten
 
 1. In IAM eine Rolle für den AWS-Service Amplify mit dem Anwendungsfall „Amplify - Backend Deployment“ anlegen. Sie bekommt automatisch `AdministratorAccess-Amplify`. Zusätzlich `AmplifyBackendDeployFullAccess` anfügen, sonst scheitert das Deployment mit „not authorized to perform: ssm:GetParameter“. Dann die Rolle in der Amplify-Konsole unter **App-Einstellungen → IAM-Rollen** als Servicerolle auswählen.
-2. Branch pushen. Nach dem Deployment gibt es einen Cognito-Userpool und eine Datenbank.
-3. In der Amplify-Konsole unter **Authentication → User management** dich selbst anlegen und in die Gruppe `ADMINS` aufnehmen. Admins dürfen auch Einträge anderer austragen.
+2. Das Konto einmalig für das AWS CDK vorbereiten. Dazu in der AWS-Konsole mit der Region Frankfurt die CloudShell öffnen und `npx -y aws-cdk@latest bootstrap aws://<KONTO-ID>/eu-central-1` ausführen. Sonst scheitert das Deployment mit „BootstrapNotDetectedError“.
+3. Branch pushen. Nach dem Deployment gibt es einen Cognito-Userpool und eine Datenbank.
+4. In der Amplify-Konsole unter **Authentication → User management** dich selbst anlegen und in die Gruppe `ADMINS` aufnehmen. Admins dürfen auch Einträge anderer austragen.
 
 ### Neue Squad-Mitglieder einladen
 
