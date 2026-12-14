@@ -22,6 +22,27 @@ const schema = a.schema({
       allow.owner(),
       allow.group("ADMINS"),
     ]),
+
+  /**
+   * Ein abgesagter Lauf. Pro Lauf und Datum höchstens eine Absage, deshalb ist
+   * `${date}_${runId}` der Primärschlüssel. Absagen setzen und zurücknehmen
+   * dürfen nur Admins. Lesen darf jede*r, auch ohne Login, damit die Startseite
+   * abgesagte Termine überspringen kann. Dafür gibt es einen API-Schlüssel, der
+   * nur Lesezugriff auf dieses Modell hat.
+   */
+  RunCancellation: a
+    .model({
+      cancellationId: a.id().required(), // `${date}_${runId}`
+      date: a.date().required(),
+      runId: a.string().required(),
+      reason: a.string(),
+    })
+    .identifier(["cancellationId"])
+    .authorization((allow) => [
+      allow.publicApiKey().to(["read"]),
+      allow.authenticated().to(["read"]),
+      allow.group("ADMINS"),
+    ]),
 });
 
 export type Schema = ClientSchema<typeof schema>;
@@ -30,5 +51,8 @@ export const data = defineData({
   schema,
   authorizationModes: {
     defaultAuthorizationMode: "userPool",
+    // Öffentlicher Schlüssel nur zum Lesen der Absagen (siehe RunCancellation).
+    // Amplify berechnet das Ablaufdatum bei jedem Deployment neu.
+    apiKeyAuthorizationMode: { expiresInDays: 365 },
   },
 });

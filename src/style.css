@@ -299,6 +299,15 @@ h2 {
   color: var(--text-soft);
 }
 
+.run-cancelled {
+  margin: -0.5rem 0 1.25rem;
+  padding: 0.35rem 0.85rem;
+  border-radius: 999px;
+  background: var(--pink-soft);
+  font-weight: 700;
+  font-size: 0.95rem;
+}
+
 .run-groups {
   width: 100%;
   margin: 0;
@@ -839,4 +848,48 @@ h2 {
   font-size: 0.95rem;
   letter-spacing: 0.08em;
   overflow-wrap: anywhere;
+}
+
+.roster-day-cancelled h2,
+.roster-day-cancelled .roster-meta {
+  opacity: 0.6;
+}
+
+.roster-cancelled {
+  margin: 0;
+  padding: 0.75rem 1rem;
+  border-radius: 0.9rem;
+  background: var(--pink-soft);
+  font-weight: 700;
+}
+
+.roster-day-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.25rem 1rem;
+  margin-bottom: 0.75rem;
+}
+
+.roster-day-head .roster-meta {
+  margin-bottom: 0;
+}
+
+.roster-signed-up {
+  margin: 0.75rem 0 0;
+  font-size: 0.95rem;
+  color: var(--text-soft);
+}
+
+.roster-day-head .link-button {
+  margin-top: 0.35rem;
+  font-size: 0.95rem;
+}
+
+.roster-cancel-form {
+  margin-bottom: 1rem;
+  padding: 1rem;
+  border-radius: 0.9rem;
+  background: var(--pink-soft);
 }

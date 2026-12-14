@@ -36,3 +36,4 @@ export const runs = [
     note: "Beide Gruppen starten gemeinsam. Danach gibt's Kaffee, wer mag, bleibt noch.",
   },
 ];
+

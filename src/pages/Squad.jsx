@@ -18,6 +18,7 @@ import {
 import { generateClient } from "aws-amplify/data";
 import { renderSVG } from "uqr";
 import { backendReady } from "../amplify.js";
+import { cancellationFor } from "../eventSchema.js";
 import { contactEmail } from "../config.js";
 import {
   entryId,
@@ -348,17 +349,19 @@ function Roster({ user, onSignOut }) {
   const client = useMemo(() => generateClient(), []);
   const runDates = useMemo(() => upcomingRunDates(), []);
   const [shifts, setShifts] = useState(null); // Liste aller kommenden Einträge
+  const [cancellations, setCancellations] = useState([]); // abgesagte Läufe
   const [error, setError] = useState("");
   const [busySlot, setBusySlot] = useState(null);
   const [onlyOpen, setOnlyOpen] = useState(false);
+  const [cancelForm, setCancelForm] = useState(null); // { key, reason } beim Absagen
 
-  async function loadShifts() {
-    const today = todayInBerlin();
+  /** Alle Datensätze eines Modells ab heute, über alle Seiten hinweg. */
+  async function listUpcoming(model) {
     const all = [];
     let nextToken = null;
     do {
-      const result = await client.models.PacerShift.list({
-        filter: { date: { ge: today } },
+      const result = await model.list({
+        filter: { date: { ge: todayInBerlin() } },
         limit: 1000,
         nextToken,
       });
@@ -366,8 +369,17 @@ function Roster({ user, onSignOut }) {
       all.push(...result.data);
       nextToken = result.nextToken;
     } while (nextToken);
-    all.sort((a, b) => (a.createdAt ?? "").localeCompare(b.createdAt ?? ""));
-    setShifts(all);
+    return all;
+  }
+
+  async function loadShifts() {
+    const [entries, cancelled] = await Promise.all([
+      listUpcoming(client.models.PacerShift),
+      listUpcoming(client.models.RunCancellation),
+    ]);
+    entries.sort((a, b) => (a.createdAt ?? "").localeCompare(b.createdAt ?? ""));
+    setShifts(entries);
+    setCancellations(cancelled);
   }
 
   useEffect(() => {
@@ -450,10 +462,55 @@ function Roster({ user, onSignOut }) {
     }
   }
 
+  const cancellationOf = (runDate) =>
+    cancellationFor(cancellations, runDate.run.id, runDate.date);
+
+  async function cancelRun(event, runDate) {
+    event.preventDefault();
+    setBusySlot(runDate.key);
+    setError("");
+    try {
+      const reason = cancelForm?.reason.trim();
+      const result = await client.models.RunCancellation.create({
+        cancellationId: runDate.key,
+        date: runDate.date,
+        runId: runDate.run.id,
+        reason: reason || null,
+      });
+      if (result.errors?.length) throw new Error(result.errors[0].message);
+      setCancelForm(null);
+      await loadShifts();
+    } catch {
+      setError("Das Absagen hat nicht geklappt. Bitte versuch es noch einmal.");
+    } finally {
+      setBusySlot(null);
+    }
+  }
+
+  async function undoCancel(runDate, cancellation) {
+    if (!confirm(`Die Absage für ${runDate.label} zurücknehmen? Der Lauf findet dann wieder statt.`)) return;
+    setBusySlot(runDate.key);
+    setError("");
+    try {
+      const result = await client.models.RunCancellation.delete({
+        cancellationId: cancellation.cancellationId,
+      });
+      if (result.errors?.length) throw new Error(result.errors[0].message);
+      await loadShifts();
+    } catch {
+      setError("Das Zurücknehmen hat nicht geklappt. Bitte versuch es noch einmal.");
+    } finally {
+      setBusySlot(null);
+    }
+  }
+
   const isOpen = (slot) => !shiftsBySlot.has(slot.id);
-  const openCount = runDates.flatMap((d) => d.slots).filter(isOpen).length;
-  const myCount = (shifts ?? []).filter(isMine).length;
-  const visibleDates = onlyOpen ? runDates.filter((d) => d.slots.some(isOpen)) : runDates;
+  const activeDates = runDates.filter((d) => !cancellationOf(d));
+  const openCount = activeDates.flatMap((d) => d.slots).filter(isOpen).length;
+  const myCount = (shifts ?? []).filter(
+    (shift) => isMine(shift) && !cancellationFor(cancellations, shift.runId, shift.date)
+  ).length;
+  const visibleDates = onlyOpen ? activeDates.filter((d) => d.slots.some(isOpen)) : runDates;
 
   return (
     <>
@@ -462,7 +519,9 @@ function Roster({ user, onSignOut }) {
           Hallo {user.name}!{" "}
           {shifts && (
             <>
-              Du begleitest {myCount === 1 ? "einen Lauf" : `${myCount} Läufe`}.{" "}
+              {myCount === 0
+                ? "Du bist noch für keinen Lauf eingetragen."
+                : `Du begleitest ${myCount === 1 ? "einen Lauf" : `${myCount} Läufe`}.`}{" "}
               {openCount === 0
                 ? `In den nächsten ${ROSTER_WEEKS} Wochen hat jede Gruppe einen Pacer.`
                 : `In den nächsten ${ROSTER_WEEKS} Wochen ${openCount === 1 ? "hat noch 1 Gruppe" : `haben noch ${openCount} Gruppen`} keinen Pacer.`}
@@ -489,73 +548,145 @@ function Roster({ user, onSignOut }) {
 
       {shifts && (
         <div className="roster">
-          {visibleDates.map((runDate) => (
-            <section className="card roster-day" key={runDate.key}>
-              <h2>
-                {runDate.label} <span>· {runDate.run.title}</span>
-              </h2>
-              <p className="roster-meta">
-                {runDate.run.timeLabel} · {runDate.run.meetingPoint}
-              </p>
-              <ul className="roster-slots">
-                {slotsFor(runDate).map((slot) => {
-                  const pacers = shiftsBySlot.get(slot.id) ?? [];
-                  const joined = pacers.some(isMine);
-                  const busy = busySlot === slot.id;
-                  return (
-                    <li
-                      key={slot.id}
-                      className={`roster-slot${pacers.length ? "" : " roster-slot-open"}`}
+          {visibleDates.map((runDate) => {
+            const cancellation = cancellationOf(runDate);
+            const busyRun = busySlot === runDate.key;
+            const formOpen = cancelForm?.key === runDate.key;
+            const signedUp = (shifts ?? []).filter(
+              (shift) => shift.date === runDate.date && shift.runId === runDate.run.id
+            );
+            return (
+              <section
+                className={`card roster-day${cancellation ? " roster-day-cancelled" : ""}`}
+                key={runDate.key}
+              >
+                <div className="roster-day-head">
+                  <div>
+                    <h2>
+                      {runDate.label} <span>· {runDate.run.title}</span>
+                    </h2>
+                    <p className="roster-meta">
+                      {runDate.run.timeLabel} · {runDate.run.meetingPoint}
+                    </p>
+                  </div>
+                  {user.isAdmin && !cancellation && !formOpen && (
+                    <button
+                      type="button"
+                      className="link-button"
+                      disabled={busyRun}
+                      onClick={() => setCancelForm({ key: runDate.key, reason: "" })}
                     >
-                      <div>
-                        <strong>{slot.group.name}</strong>
-                        <span>
-                          {slot.legacy
-                            ? "Diese Gruppe gibt es nicht mehr"
-                            : `${slot.group.distance} · ${slot.group.pace}`}
-                        </span>
-                      </div>
-                      <div className="roster-slot-action">
-                        {pacers.map((shift) => {
-                          const mine = isMine(shift);
-                          return (
-                            <span
-                              key={shift.slotId}
-                              className={`roster-pacer${mine ? " roster-pacer-mine" : ""}`}
-                            >
-                              {mine ? "Du" : shift.pacerName}
-                              {(mine || user.isAdmin) && (
-                                <button
-                                  type="button"
-                                  className="roster-pacer-remove"
-                                  disabled={busy}
-                                  aria-label={mine ? "Mich austragen" : `${shift.pacerName} austragen`}
-                                  title="Austragen"
-                                  onClick={() => release(slot, shift)}
-                                >
-                                  ×
-                                </button>
-                              )}
+                      Lauf absagen
+                    </button>
+                  )}
+                  {user.isAdmin && cancellation && (
+                    <button
+                      type="button"
+                      className="link-button"
+                      disabled={busyRun}
+                      onClick={() => undoCancel(runDate, cancellation)}
+                    >
+                      Absage zurücknehmen
+                    </button>
+                  )}
+                </div>
+                {formOpen && (
+                  <form className="squad-form roster-cancel-form" onSubmit={(e) => cancelRun(e, runDate)}>
+                    <label>
+                      Grund (optional, steht auch auf der Startseite)
+                      <input
+                        maxLength={60}
+                        placeholder="z. B. Glatteis"
+                        autoFocus
+                        value={cancelForm.reason}
+                        onInput={(e) =>
+                          setCancelForm({ key: runDate.key, reason: e.currentTarget.value })
+                        }
+                      />
+                    </label>
+                    <div className="squad-form-actions">
+                      <button type="submit" className="button button-small" disabled={busyRun}>
+                        {busyRun ? "Einen Moment …" : "Lauf absagen"}
+                      </button>
+                      <button type="button" className="link-button" onClick={() => setCancelForm(null)}>
+                        Abbrechen
+                      </button>
+                    </div>
+                  </form>
+                )}
+                {cancellation && (
+                  <p className="roster-cancelled">
+                    Fällt aus
+                    {cancellation.reason && `: ${cancellation.reason}`}
+                  </p>
+                )}
+                {cancellation && user.isAdmin && signedUp.length > 0 && (
+                  <p className="roster-signed-up">
+                    Eingetragen waren: {signedUp.map((shift) => shift.pacerName).join(", ")}
+                  </p>
+                )}
+                {!cancellation && (
+                  <ul className="roster-slots">
+                    {slotsFor(runDate).map((slot) => {
+                      const pacers = shiftsBySlot.get(slot.id) ?? [];
+                      const joined = pacers.some(isMine);
+                      const busy = busySlot === slot.id;
+                      return (
+                        <li
+                          key={slot.id}
+                          className={`roster-slot${pacers.length ? "" : " roster-slot-open"}`}
+                        >
+                          <div>
+                            <strong>{slot.group.name}</strong>
+                            <span>
+                              {slot.legacy
+                                ? "Diese Gruppe gibt es nicht mehr"
+                                : `${slot.group.distance} · ${slot.group.pace}`}
                             </span>
-                          );
-                        })}
-                        {!joined && !slot.legacy && (
-                          <button
-                            type="button"
-                            className={`button button-small${pacers.length ? " button-outline" : ""}`}
-                            disabled={busy}
-                            onClick={() => claim(runDate, slot)}
-                          >
-                            {pacers.length ? "Ich pace auch" : "Ich pace"}
-                          </button>
-                        )}
-                      </div>
-                    </li>
-                  );
-                })}
-              </ul>
-            </section>
-          ))}
+                          </div>
+                          <div className="roster-slot-action">
+                            {pacers.map((shift) => {
+                              const mine = isMine(shift);
+                              return (
+                                <span
+                                  key={shift.slotId}
+                                  className={`roster-pacer${mine ? " roster-pacer-mine" : ""}`}
+                                >
+                                  {mine ? "Du" : shift.pacerName}
+                                  {(mine || user.isAdmin) && (
+                                    <button
+                                      type="button"
+                                      className="roster-pacer-remove"
+                                      disabled={busy}
+                                      aria-label={mine ? "Mich austragen" : `${shift.pacerName} austragen`}
+                                      title="Austragen"
+                                      onClick={() => release(slot, shift)}
+                                    >
+                                      ×
+                                    </button>
+                                  )}
+                                </span>
+                              );
+                            })}
+                            {!joined && !slot.legacy && (
+                              <button
+                                type="button"
+                                className={`button button-small${pacers.length ? " button-outline" : ""}`}
+                                disabled={busy}
+                                onClick={() => claim(runDate, slot)}
+                              >
+                                {pacers.length ? "Ich pace auch" : "Ich pace"}
+                              </button>
+                            )}
+                          </div>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                )}
+              </section>
+            );
+          })}
           {visibleDates.length === 0 && <p>Jede Gruppe hat einen Pacer. Danke euch!</p>}
         </div>
       )}

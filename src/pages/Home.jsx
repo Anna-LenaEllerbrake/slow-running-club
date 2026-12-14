@@ -5,7 +5,8 @@ import {
   instagramHandle,
   instagramUrl,
 } from "../config.js";
-import { buildRunEventSchema, nextRun } from "../eventSchema.js";
+import { useCancellations } from "../cancellations.js";
+import { buildRunEventSchema, nextRun, upcomingCancellations } from "../eventSchema.js";
 import FaqList from "../FaqList.jsx";
 import { faqItems } from "../faq.js";
 import InstagramIcon from "../InstagramIcon.jsx";
@@ -44,18 +45,21 @@ const values = [
 ];
 
 function useJsonLd(id, data) {
+  const json = JSON.stringify(data);
   useEffect(() => {
     const script = document.createElement("script");
     script.type = "application/ld+json";
     script.id = id;
-    script.textContent = JSON.stringify(data);
+    script.textContent = json;
     document.head.appendChild(script);
     return () => script.remove();
-  }, []);
+  }, [json]);
 }
 
 export default function Home() {
-  const upcoming = nextRun();
+  // Absagen kommen aus der Datenbank und sind nach dem ersten Rendern da.
+  const cancellations = useCancellations();
+  const upcoming = nextRun(new Date(), cancellations);
 
   // Weitergeleitete alte Links (z. B. /faq → /#faq) landen sonst ganz oben.
   useEffect(() => {
@@ -65,7 +69,7 @@ export default function Home() {
 
   useJsonLd("events-jsonld", {
     "@context": "https://schema.org",
-    "@graph": buildRunEventSchema(),
+    "@graph": buildRunEventSchema(new Date(), cancellations),
   });
   useJsonLd("faq-jsonld", {
     "@context": "https://schema.org",
@@ -139,6 +143,12 @@ export default function Home() {
                 </p>
                 <h3>{run.title}</h3>
                 <p className="run-place">{run.meetingPoint}</p>
+                {upcomingCancellations(cancellations, run.id).map((c) => (
+                  <p key={c.date} className="run-cancelled">
+                    Fällt aus am {c.label}
+                    {c.reason && ` (${c.reason})`}
+                  </p>
+                ))}
                 <ul className="run-groups">
                   {run.groups.map((group) => (
                     <li key={group.name}>

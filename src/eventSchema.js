@@ -61,14 +61,56 @@ function toMinutes(time) {
   return h * 60 + m;
 }
 
-/** Nächster Termin am Wochentag; ist der heutige schon vorbei (ab `cutoff`), dann nächste Woche. */
-function nextOccurrence(isoWeekday, referenceDate, cutoff) {
+/**
+ * Nächster Termin am Wochentag; ist der heutige schon vorbei (ab `cutoff`), dann
+ * nächste Woche. Abgesagte Termine des Laufs `runId` werden übersprungen.
+ */
+function nextOccurrence(isoWeekday, referenceDate, cutoff, runId, cancellations = []) {
   const now = berlinParts(referenceDate);
   const todayWeekday = berlinNoonUtc(now).getUTCDay(); // 0 = Sonntag
   const targetWeekday = isoWeekday % 7; // ISO 7 (Sonntag) -> 0
   let diff = (targetWeekday - todayWeekday + 7) % 7;
   if (diff === 0 && now.minutes >= toMinutes(cutoff)) diff = 7;
+  for (
+    let i = 0;
+    i < 52 && cancellationFor(cancellations, runId, formatDate(addDays(now, diff)));
+    i++
+  ) {
+    diff += 7;
+  }
   return { date: addDays(now, diff), daysAway: diff };
+}
+
+/**
+ * Die Absage für einen Lauf an einem Datum (JJJJ-MM-TT), sonst null.
+ * `cancellations` ist eine Liste von { runId, date, reason } aus der Datenbank.
+ */
+export function cancellationFor(cancellations, runId, date) {
+  return cancellations.find((c) => c.runId === runId && c.date === date) ?? null;
+}
+
+const shortDateLabel = new Intl.DateTimeFormat("de-DE", {
+  timeZone: "UTC",
+  weekday: "short",
+  day: "2-digit",
+  month: "2-digit",
+});
+
+/** Kurzes Datumslabel wie „Sa., 26.12.“ für ein Datum im Format JJJJ-MM-TT. */
+export function shortLabel(date) {
+  const [year, month, day] = date.split("-").map(Number);
+  return shortDateLabel.format(berlinNoonUtc({ year, month, day }));
+}
+
+/** Absagen eines Laufs ab heute innerhalb der nächsten `days` Tage. */
+export function upcomingCancellations(cancellations, runId, referenceDate = new Date(), days = 28) {
+  const today = berlinParts(referenceDate);
+  const from = formatDate(today);
+  const to = formatDate(addDays(today, days));
+  return cancellations
+    .filter((c) => c.runId === runId && c.date >= from && c.date <= to)
+    .sort((a, b) => a.date.localeCompare(b.date))
+    .map((c) => ({ ...c, label: shortLabel(c.date) }));
 }
 
 export function formatDate({ year, month, day }) {
@@ -87,9 +129,12 @@ function durationBetween(start, end) {
 }
 
 /** Der nächste anstehende Lauf, mit lesbarem Tageslabel („Heute“, „Morgen“, „Montag, 1. Dezember“). */
-export function nextRun(referenceDate = new Date()) {
+export function nextRun(referenceDate = new Date(), cancellations = []) {
   const upcoming = runs
-    .map((run) => ({ run, ...nextOccurrence(run.weekday, referenceDate, run.startTime) }))
+    .map((run) => ({
+      run,
+      ...nextOccurrence(run.weekday, referenceDate, run.startTime, run.id, cancellations),
+    }))
     .sort((a, b) => a.daysAway - b.daysAway)[0];
 
   let dayLabel;
@@ -110,10 +155,19 @@ export function nextRun(referenceDate = new Date()) {
  * Baut SportsEvent-JSON-LD für die kommenden Termine. Das Datum wird bei jedem
  * Seitenaufruf neu aus dem aktuellen Datum berechnet, damit es nie veraltet.
  */
-export function buildRunEventSchema(referenceDate = new Date()) {
+export function buildRunEventSchema(referenceDate = new Date(), cancellations = []) {
   return runs.map((run) => {
-    const { date: occurrence } = nextOccurrence(run.weekday, referenceDate, run.endTime);
+    const { date: occurrence } = nextOccurrence(
+      run.weekday,
+      referenceDate,
+      run.endTime,
+      run.id,
+      cancellations
+    );
     const scheduleEnd = addDays(occurrence, 730); // rollierender 2-Jahres-Horizont
+    const exceptDates = cancellations
+      .filter((c) => c.runId === run.id && c.date > formatDate(occurrence))
+      .map((c) => c.date);
 
     return {
       "@type": "SportsEvent",
@@ -132,6 +186,7 @@ export function buildRunEventSchema(referenceDate = new Date()) {
         byDay: `https://schema.org/${weekdayNames[run.weekday]}`,
         startTime: `${run.startTime}:00`,
         duration: durationBetween(run.startTime, run.endTime),
+        ...(exceptDates.length ? { exceptDate: exceptDates } : {}),
       },
       location: {
         "@type": "Place",

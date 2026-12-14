@@ -48,6 +48,15 @@ Squad-Mitglieder melden sich unter `slowrunningclub.de/squad` an und tragen sich
 
 Das Backend liegt in `amplify/` (Amplify Gen 2): Login über Amazon Cognito, Einträge in DynamoDB. Amplify baut es bei jedem Push mit (`backend`-Phase in `amplify.yml`).
 
+### Ausfalltermine
+
+Admins sagen einen Lauf im Dienstplan über „Lauf absagen“ an der jeweiligen Terminkarte ab, optional mit Grund. Über „Absage zurücknehmen“ findet er wieder statt. Die Absagen liegen in der Datenbank (Modell `RunCancellation`) und wirken sofort ohne Deployment:
+
+- Die Startseite überspringt den Termin beim „Nächsten Lauf“, und die Laufkarte zeigt die Absage 4 Wochen vorher.
+- Im Dienstplan ist der Termin als „Fällt aus“ markiert, Eintragen ist dort nicht möglich. Admins sehen, wer eingetragen war.
+
+Die Startseite liest die Absagen ohne Login über einen öffentlichen API-Schlüssel, der nur Lesezugriff auf die Absagen hat. Er gilt 365 Tage und wird bei jedem Deployment neu verlängert. Wird die Seite länger als ein Jahr nicht neu gebaut, zeigt die Startseite keine Absagen mehr an. Dann einfach einen Build in Amplify neu starten.
+
 ### Einmalig einrichten
 
 1. In IAM eine Rolle für den AWS-Service Amplify mit dem Anwendungsfall „Amplify - Backend Deployment“ anlegen. Sie bekommt automatisch `AdministratorAccess-Amplify`. Zusätzlich `AmplifyBackendDeployFullAccess` anfügen, sonst scheitert das Deployment mit „not authorized to perform: ssm:GetParameter“. Dann die Rolle in der Amplify-Konsole unter **App-Einstellungen → IAM-Rollen** als Servicerolle auswählen.

@@ -49,6 +49,13 @@ export default function Datenschutz() {
           Rechtsgrundlage: Art. 6 Abs. 1 lit. f DSGVO (berechtigtes Interesse an
           einem sicheren und stabilen Webangebot).
         </p>
+        <p>
+          Damit die Startseite abgesagte Läufe anzeigen kann, lädt sie beim
+          Aufruf die aktuellen Ausfalltermine von einem Server von Amazon Web
+          Services (AWS AppSync) in Frankfurt. Dabei wird technisch deine
+          IP-Adresse verarbeitet. Es werden weder Cookies gesetzt noch
+          Kennungen gespeichert.
+        </p>
 
         <h2>4. Kontakt per E-Mail</h2>
         <p>
