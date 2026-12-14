@@ -19,7 +19,13 @@ import { generateClient } from "aws-amplify/data";
 import { renderSVG } from "uqr";
 import { backendReady } from "../amplify.js";
 import { contactEmail } from "../config.js";
-import { ROSTER_WEEKS, todayInBerlin, upcomingRunDates } from "../roster.js";
+import {
+  entryId,
+  ROSTER_WEEKS,
+  slotId,
+  todayInBerlin,
+  upcomingRunDates,
+} from "../roster.js";
 import { useDocumentTitle } from "../useDocumentTitle.js";
 
 const PASSWORD_HINT =
@@ -341,7 +347,7 @@ function NameForm({ onSaved }) {
 function Roster({ user, onSignOut }) {
   const client = useMemo(() => generateClient(), []);
   const runDates = useMemo(() => upcomingRunDates(), []);
-  const [shifts, setShifts] = useState(null); // Map slotId -> Eintrag
+  const [shifts, setShifts] = useState(null); // Liste aller kommenden Einträge
   const [error, setError] = useState("");
   const [busySlot, setBusySlot] = useState(null);
   const [onlyOpen, setOnlyOpen] = useState(false);
@@ -360,7 +366,8 @@ function Roster({ user, onSignOut }) {
       all.push(...result.data);
       nextToken = result.nextToken;
     } while (nextToken);
-    setShifts(new Map(all.map((shift) => [shift.slotId, shift])));
+    all.sort((a, b) => (a.createdAt ?? "").localeCompare(b.createdAt ?? ""));
+    setShifts(all);
   }
 
   useEffect(() => {
@@ -371,24 +378,49 @@ function Roster({ user, onSignOut }) {
 
   const isMine = (shift) => shift?.owner?.startsWith(user.userId);
 
+  // Einträge je Gruppe und Termin, in der Reihenfolge des Eintragens
+  const shiftsBySlot = useMemo(() => {
+    const map = new Map();
+    for (const shift of shifts ?? []) {
+      const key = slotId(shift.date, shift.runId, shift.group);
+      if (!map.has(key)) map.set(key, []);
+      map.get(key).push(shift);
+    }
+    return map;
+  }, [shifts]);
+
+  // Gruppen aus runs.js plus Gruppen, die es nicht mehr gibt, für die aber noch
+  // Einträge existieren (z. B. der frühere Samstags-„Long Run“).
+  function slotsFor(runDate) {
+    const known = new Set(runDate.slots.map((slot) => slot.id));
+    const legacy = [];
+    for (const [key, list] of shiftsBySlot) {
+      const { date, runId, group } = list[0];
+      if (date === runDate.date && runId === runDate.run.id && !known.has(key)) {
+        legacy.push({ id: key, group: { name: group }, legacy: true });
+      }
+    }
+    return [...runDate.slots, ...legacy];
+  }
+
   async function claim(runDate, slot) {
     setBusySlot(slot.id);
     setError("");
     try {
       const result = await client.models.PacerShift.create({
-        slotId: slot.id,
+        slotId: entryId(runDate.date, runDate.run.id, slot.group.name, user.userId),
         date: runDate.date,
         runId: runDate.run.id,
         group: slot.group.name,
         pacerName: user.name,
       });
       if (result.errors?.length) {
-        const taken = result.errors.some((e) =>
+        const duplicate = result.errors.some((e) =>
           String(e.errorType).includes("ConditionalCheckFailed")
         );
         setError(
-          taken
-            ? "Da war jemand schneller. Der Platz ist schon vergeben."
+          duplicate
+            ? "Du bist für diese Gruppe schon eingetragen."
             : "Das Eintragen hat nicht geklappt. Bitte versuch es noch einmal."
         );
       }
@@ -400,10 +432,10 @@ function Roster({ user, onSignOut }) {
     }
   }
 
-  async function release(shift) {
+  async function release(slot, shift) {
     const other = !isMine(shift);
     if (other && !confirm(`${shift.pacerName} wirklich aus diesem Termin austragen?`)) return;
-    setBusySlot(shift.slotId);
+    setBusySlot(slot.id);
     setError("");
     try {
       const result = await client.models.PacerShift.delete({ slotId: shift.slotId });
@@ -416,12 +448,10 @@ function Roster({ user, onSignOut }) {
     }
   }
 
-  const allSlots = runDates.flatMap((d) => d.slots);
-  const openCount = shifts ? allSlots.filter((s) => !shifts.has(s.id)).length : 0;
-  const myCount = shifts ? [...shifts.values()].filter(isMine).length : 0;
-  const visibleDates = onlyOpen && shifts
-    ? runDates.filter((d) => d.slots.some((s) => !shifts.has(s.id)))
-    : runDates;
+  const isOpen = (slot) => !shiftsBySlot.has(slot.id);
+  const openCount = runDates.flatMap((d) => d.slots).filter(isOpen).length;
+  const myCount = (shifts ?? []).filter(isMine).length;
+  const visibleDates = onlyOpen ? runDates.filter((d) => d.slots.some(isOpen)) : runDates;
 
   return (
     <>
@@ -432,8 +462,8 @@ function Roster({ user, onSignOut }) {
             <>
               Du begleitest {myCount === 1 ? "einen Lauf" : `${myCount} Läufe`}.{" "}
               {openCount === 0
-                ? `In den nächsten ${ROSTER_WEEKS} Wochen sind alle Plätze besetzt.`
-                : `In den nächsten ${ROSTER_WEEKS} Wochen ${openCount === 1 ? "ist noch 1 Platz" : `sind noch ${openCount} Plätze`} frei.`}
+                ? `In den nächsten ${ROSTER_WEEKS} Wochen hat jede Gruppe einen Pacer.`
+                : `In den nächsten ${ROSTER_WEEKS} Wochen ${openCount === 1 ? "hat noch 1 Gruppe" : `haben noch ${openCount} Gruppen`} keinen Pacer.`}
             </>
           )}
         </p>
@@ -444,7 +474,7 @@ function Roster({ user, onSignOut }) {
               checked={onlyOpen}
               onChange={(e) => setOnlyOpen(e.currentTarget.checked)}
             />
-            Nur offene Plätze
+            Nur Gruppen ohne Pacer
           </label>
           <button type="button" className="link-button" onClick={onSignOut}>
             Abmelden
@@ -466,45 +496,55 @@ function Roster({ user, onSignOut }) {
                 {runDate.run.timeLabel} · {runDate.run.meetingPoint}
               </p>
               <ul className="roster-slots">
-                {runDate.slots.map((slot) => {
-                  const shift = shifts.get(slot.id);
-                  const mine = isMine(shift);
+                {slotsFor(runDate).map((slot) => {
+                  const pacers = shiftsBySlot.get(slot.id) ?? [];
+                  const joined = pacers.some(isMine);
                   const busy = busySlot === slot.id;
                   return (
                     <li
                       key={slot.id}
-                      className={`roster-slot${shift ? "" : " roster-slot-open"}${mine ? " roster-slot-mine" : ""}`}
+                      className={`roster-slot${pacers.length ? "" : " roster-slot-open"}`}
                     >
                       <div>
                         <strong>{slot.group.name}</strong>
                         <span>
-                          {slot.group.distance} · {slot.group.pace}
+                          {slot.legacy
+                            ? "Diese Gruppe gibt es nicht mehr"
+                            : `${slot.group.distance} · ${slot.group.pace}`}
                         </span>
                       </div>
                       <div className="roster-slot-action">
-                        {!shift && (
+                        {pacers.map((shift) => {
+                          const mine = isMine(shift);
+                          return (
+                            <span
+                              key={shift.slotId}
+                              className={`roster-pacer${mine ? " roster-pacer-mine" : ""}`}
+                            >
+                              {mine ? "Du" : shift.pacerName}
+                              {(mine || user.isAdmin) && (
+                                <button
+                                  type="button"
+                                  className="roster-pacer-remove"
+                                  disabled={busy}
+                                  aria-label={mine ? "Mich austragen" : `${shift.pacerName} austragen`}
+                                  title="Austragen"
+                                  onClick={() => release(slot, shift)}
+                                >
+                                  ×
+                                </button>
+                              )}
+                            </span>
+                          );
+                        })}
+                        {!joined && !slot.legacy && (
                           <button
                             type="button"
-                            className="button button-small"
+                            className={`button button-small${pacers.length ? " button-outline" : ""}`}
                             disabled={busy}
                             onClick={() => claim(runDate, slot)}
                           >
-                            Ich pace
-                          </button>
-                        )}
-                        {shift && (
-                          <span className="roster-pacer">
-                            {mine ? "Du" : shift.pacerName}
-                          </span>
-                        )}
-                        {shift && (mine || user.isAdmin) && (
-                          <button
-                            type="button"
-                            className="link-button"
-                            disabled={busy}
-                            onClick={() => release(shift)}
-                          >
-                            Austragen
+                            {pacers.length ? "Ich pace auch" : "Ich pace"}
                           </button>
                         )}
                       </div>
@@ -514,7 +554,7 @@ function Roster({ user, onSignOut }) {
               </ul>
             </section>
           ))}
-          {visibleDates.length === 0 && <p>Alle Plätze sind besetzt. Danke euch!</p>}
+          {visibleDates.length === 0 && <p>Jede Gruppe hat einen Pacer. Danke euch!</p>}
         </div>
       )}
 

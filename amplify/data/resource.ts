@@ -2,13 +2,15 @@ import { a, defineData, type ClientSchema } from "@aws-amplify/backend";
 
 const schema = a.schema({
   /**
-   * Ein Pacer-Eintrag im Dienstplan. Pro Lauf, Datum und Gruppe gibt es genau
-   * einen Platz: Die slotId ist der Primärschlüssel, ein zweiter Eintrag für
-   * denselben Platz schlägt deshalb in der Datenbank fehl.
+   * Ein Pacer-Eintrag im Dienstplan. Pro Lauf, Datum und Gruppe können sich
+   * mehrere Pacer eintragen, jede Person aber nur einmal: Die slotId enthält
+   * die Person und ist der Primärschlüssel, ein doppelter Eintrag schlägt
+   * deshalb in der Datenbank fehl. Zu welcher Gruppe ein Eintrag gehört,
+   * steht in date, runId und group.
    */
   PacerShift: a
     .model({
-      slotId: a.id().required(), // `${date}_${runId}_${group}`
+      slotId: a.id().required(), // `${date}_${runId}_${group}_${userId}`
       date: a.date().required(),
       runId: a.string().required(),
       group: a.string().required(),

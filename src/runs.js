@@ -29,7 +29,10 @@ export const runs = [
     endTime: "12:00",
     meetingPoint: "Café Nello",
     routeUrl: routeUrl("Café Nello Karlsruhe"),
-    groups: [{ name: "Long Run", distance: "8 km", pace: "8:30–9:30 min/km" }],
-    note: "Danach gibt's Kaffee. Wer mag, bleibt noch.",
+    groups: [
+      { name: "Easy", distance: "8 km", pace: "9:00 min/km" },
+      { name: "Steady", distance: "8 km", pace: "7:30 min/km" },
+    ],
+    note: "Beide Gruppen starten gemeinsam. Danach gibt's Kaffee, wer mag, bleibt noch.",
   },
 ];

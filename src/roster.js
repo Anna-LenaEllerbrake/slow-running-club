@@ -11,8 +11,14 @@ const dateLabel = new Intl.DateTimeFormat("de-DE", {
   month: "2-digit",
 });
 
+/** Schlüssel einer Pacergruppe an einem Termin. */
 export function slotId(date, runId, group) {
   return `${date}_${runId}_${group}`;
+}
+
+/** Schlüssel eines Eintrags: eine Person pro Gruppe und Termin. */
+export function entryId(date, runId, group, userId) {
+  return `${slotId(date, runId, group)}_${userId}`;
 }
 
 /** Heutiges Datum in Berlin als YYYY-MM-DD. */
@@ -21,8 +27,8 @@ export function todayInBerlin(referenceDate = new Date()) {
 }
 
 /**
- * Alle Termine der nächsten Wochen mit ihren Pacer-Plätzen, abgeleitet aus runs.js.
- * Jede Gruppe eines Laufs ist ein eigener Platz.
+ * Alle Termine der nächsten Wochen mit ihren Pacergruppen, abgeleitet aus runs.js.
+ * In jede Gruppe können sich mehrere Pacer eintragen.
  */
 export function upcomingRunDates(referenceDate = new Date(), weeks = ROSTER_WEEKS) {
   const today = berlinParts(referenceDate);

@@ -44,7 +44,7 @@ Ab dann ist der Ablauf:
 
 ## Squad-Dienstplan (`/squad`)
 
-Squad-Mitglieder melden sich unter `slowrunningclub.de/squad` an und tragen sich als Pacer für die Gruppen der nächsten 8 Wochen ein. Die Termine kommen automatisch aus `src/runs.js`.
+Squad-Mitglieder melden sich unter `slowrunningclub.de/squad` an und tragen sich als Pacer für die Gruppen der nächsten 8 Wochen ein. Pro Gruppe können sich mehrere Pacer eintragen, jede Person einmal. Die Termine kommen automatisch aus `src/runs.js`.
 
 Das Backend liegt in `amplify/` (Amplify Gen 2): Login über Amazon Cognito, Einträge in DynamoDB. Amplify baut es bei jedem Push mit (`backend`-Phase in `amplify.yml`).
 
