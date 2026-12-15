@@ -58,6 +58,15 @@ Alle Mails kommen von squad@slowrunningclub.de über Amazon SES. Die Vorlagen st
 
 Die tägliche Funktion steht in `amplify/functions/daily-notifications`, die für Absagen in `amplify/functions/cancellation-notifications`. Ihre Protokolle findest du in der AWS-Konsole unter CloudWatch → Protokollgruppen.
 
+### Aufbewahrung und Löschen
+
+Die tägliche Funktion räumt jeden Morgen nach dem Versand der Mails auf:
+
+- Einträge und Absagen werden 30 Tage nach dem Lauf gelöscht. Die Frist steht als `RETENTION_DAYS` in `amplify/functions/daily-notifications/handler.ts`.
+- Wird ein Konto in Cognito gelöscht, verschwinden am nächsten Morgen auch alle Einträge der Person, auch für kommende Läufe. Deaktivierte Konten bleiben unberührt.
+
+Wer aufhört: Konto unter Authentication → User management löschen. Mehr ist nicht nötig.
+
 ### Ausfalltermine
 
 Admins sagen einen Lauf im Pacer-Plan über „Lauf absagen“ an der jeweiligen Terminkarte ab, optional mit Grund. Über „Absage zurücknehmen“ findet er wieder statt. Die Absagen liegen in der Datenbank (Modell `RunCancellation`) und wirken sofort ohne Deployment:

@@ -1,7 +1,10 @@
 import type { ScheduledHandler } from "aws-lambda";
 import { adminGapMail, reminderMail, type Mail, type OpenRun } from "../../shared/notification-emails";
 import {
+  accountExists,
+  allItems,
   berlinDate,
+  deleteItems,
   findRun,
   getPerson,
   groupByOwner,
@@ -75,4 +78,48 @@ export const handler: ScheduledHandler = async () => {
 
   const result = await sendAll(jobs);
   console.log("Tägliche Benachrichtigungen", { tomorrow, reminders, openRuns: open.length, adminAlerts, ...result });
+
+  // 3. Aufräumen. Ein Fehler hier soll die Mails oben nicht verhindern.
+  try {
+    console.log("Aufräumen", await cleanUp(userPoolId));
+  } catch (error) {
+    console.error("Aufräumen fehlgeschlagen", error);
+  }
 };
+
+/** Wie lange Einträge und Absagen nach dem Lauf gespeichert bleiben. */
+export const RETENTION_DAYS = 30;
+
+/**
+ * Löscht Einträge und Absagen, deren Lauf mehr als RETENTION_DAYS Tage her ist,
+ * und alle Einträge von Konten, die in Cognito gelöscht wurden.
+ */
+async function cleanUp(userPoolId: string) {
+  const shiftTable = requireEnv("PACER_SHIFT_TABLE");
+  const cancellationTable = requireEnv("RUN_CANCELLATION_TABLE");
+  const cutoff = berlinDate(-RETENTION_DAYS);
+
+  const shifts = await allItems<Shift>(shiftTable);
+  const expired = shifts.filter((s) => s.date < cutoff);
+
+  // Einträge gelöschter Konten, auch für kommende Läufe
+  const orphaned: Shift[] = [];
+  for (const own of groupByOwner(shifts.filter((s) => s.date >= cutoff)).values()) {
+    if (!(await accountExists(userPoolId, own[0].owner!))) orphaned.push(...own);
+  }
+
+  // Absagen alter Läufe. Die Absage-Funktion verschickt für vergangene Läufe keine Mails.
+  const cancellations = await allItems<Cancellation>(cancellationTable);
+  const oldCancellations = cancellations.filter((c) => c.date < cutoff);
+
+  return {
+    cutoff,
+    expiredShifts: await deleteItems(shiftTable, "slotId", expired.map((s) => s.slotId)),
+    orphanedShifts: await deleteItems(shiftTable, "slotId", orphaned.map((s) => s.slotId)),
+    oldCancellations: await deleteItems(
+      cancellationTable,
+      "cancellationId",
+      oldCancellations.map((c) => c.cancellationId)
+    ),
+  };
+}

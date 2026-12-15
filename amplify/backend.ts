@@ -68,6 +68,12 @@ for (const fn of [backend.dailyNotifications, backend.cancellationNotifications]
   );
 }
 
+// Die tägliche Funktion räumt außerdem auf: Sie löscht Einträge und Absagen
+// 30 Tage nach dem Lauf sowie Einträge gelöschter Konten. Dafür darf nur sie löschen.
+for (const table of [tables.PacerShift, tables.RunCancellation]) {
+  table.grant(backend.dailyNotifications.resources.lambda, "dynamodb:DeleteItem");
+}
+
 // Absagen lösen sofort Mails aus: Die Funktion hört auf den Änderungs-Stream der Tabelle.
 // Policy und Verbindung liegen im Stack der Funktion, sonst entsteht eine zirkuläre Abhängigkeit.
 const cancellationTable = tables.RunCancellation;
@@ -96,3 +102,4 @@ const streamMapping = new EventSourceMapping(Stack.of(cancellationLambda), "Canc
   retryAttempts: 2,
 });
 streamMapping.node.addDependency(streamPolicy);
+

@@ -102,9 +102,14 @@ export default function Datenschutz() {
         </p>
         <p>
           Rechtsgrundlage: Art. 6 Abs. 1 lit. b und f DSGVO (Organisation der
-          gemeinsamen Läufe). Wenn du nicht mehr im Squad mitmachst, löschen
-          wir dein Konto und deine Einträge. Eine kurze Nachricht an uns
-          genügt.
+          gemeinsamen Läufe).
+        </p>
+        <p>
+          Einträge im Pacer-Plan und Absagen löschen wir automatisch 30 Tage
+          nach dem jeweiligen Lauf. Wenn du nicht mehr im Squad mitmachst,
+          löschen wir dein Konto. Eine kurze Nachricht an uns genügt. Alle
+          deine Einträge, auch für kommende Läufe, werden dann spätestens am
+          nächsten Tag automatisch entfernt.
         </p>
 
         <h2>6. Links zu Instagram, Strava und Google Maps</h2>

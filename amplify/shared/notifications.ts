@@ -14,7 +14,7 @@ import {
   type AttributeType,
 } from "@aws-sdk/client-cognito-identity-provider";
 import { DynamoDBClient } from "@aws-sdk/client-dynamodb";
-import { DynamoDBDocumentClient, ScanCommand } from "@aws-sdk/lib-dynamodb";
+import { DeleteCommand, DynamoDBDocumentClient, ScanCommand } from "@aws-sdk/lib-dynamodb";
 import { SendEmailCommand, SESv2Client } from "@aws-sdk/client-sesv2";
 import { addDays, berlinNoonUtc, berlinParts, formatDate, shortLabel } from "../../src/eventSchema.js";
 import { runs } from "../../src/runs.js";
@@ -84,6 +84,26 @@ export async function itemsOnDates<T>(tableName: string, dates: string[]): Promi
   return items;
 }
 
+/** Alle Datensätze einer Tabelle. Die Tabellen sind klein, ein Scan reicht. */
+export async function allItems<T>(tableName: string): Promise<T[]> {
+  const items: T[] = [];
+  let startKey: Record<string, unknown> | undefined;
+  do {
+    const page = await db.send(new ScanCommand({ TableName: tableName, ExclusiveStartKey: startKey }));
+    items.push(...((page.Items ?? []) as T[]));
+    startKey = page.LastEvaluatedKey;
+  } while (startKey);
+  return items;
+}
+
+/** Löscht Datensätze anhand ihres Primärschlüssels und gibt die Anzahl zurück. */
+export async function deleteItems(tableName: string, keyName: string, keys: string[]): Promise<number> {
+  for (const key of keys) {
+    await db.send(new DeleteCommand({ TableName: tableName, Key: { [keyName]: key } }));
+  }
+  return keys.length;
+}
+
 /* Kontaktdaten aus Cognito */
 
 const cognito = new CognitoIdentityProviderClient({});
@@ -113,6 +133,20 @@ export async function getPerson(userPoolId: string, owner: string): Promise<Pers
     };
   } catch (error) {
     if (error instanceof UserNotFoundException) return null;
+    throw error;
+  }
+}
+
+/**
+ * Ob das Konto hinter einem Eintrag noch existiert. Deaktivierte Konten gelten
+ * als vorhanden, nur gelöschte nicht.
+ */
+export async function accountExists(userPoolId: string, owner: string): Promise<boolean> {
+  try {
+    await cognito.send(new AdminGetUserCommand({ UserPoolId: userPoolId, Username: usernameOf(owner) }));
+    return true;
+  } catch (error) {
+    if (error instanceof UserNotFoundException) return false;
     throw error;
   }
 }
