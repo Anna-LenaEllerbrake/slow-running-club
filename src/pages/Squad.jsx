@@ -722,8 +722,89 @@ function Roster({ user, onSignOut }) {
         </div>
       )}
 
+      {user.isAdmin && <InviteForm client={client} />}
       <Settings user={user} />
     </>
+  );
+}
+
+/** Nur für Admins: neue Leute in den Squad einladen, ohne in die AWS-Konsole zu müssen. */
+function InviteForm({ client }) {
+  const [email, setEmail] = useState("");
+  const [name, setName] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [info, setInfo] = useState("");
+
+  async function submit(event) {
+    event.preventDefault();
+    const address = email.trim().toLowerCase();
+    setBusy(true);
+    setError("");
+    setInfo("");
+    try {
+      const { data, errors } = await client.mutations.inviteMember({
+        email: address,
+        givenName: name.trim() || null,
+      });
+      if (errors?.length) {
+        const unauthorized = errors.some((e) => String(e.errorType).includes("Unauthorized"));
+        setError(unauthorized ? "Nur Admins können neue Leute einladen." : errors[0].message);
+        return;
+      }
+      const texts = {
+        invited: `Einladung an ${address} ist verschickt.`,
+        resent: `${address} war schon eingeladen, hat sich aber noch nicht angemeldet. Die Einladung ist erneut verschickt.`,
+        exists: `${address} hat bereits einen Zugang. Es wurde nichts verschickt.`,
+      };
+      setInfo(texts[data?.status] ?? "Erledigt.");
+      if (data?.status !== "exists") {
+        setEmail("");
+        setName("");
+      }
+    } catch {
+      setError("Das Einladen hat nicht geklappt. Bitte versuch es noch einmal.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <form className="card squad-form squad-invite" onSubmit={submit}>
+      <h2>Neue Leute einladen</h2>
+      <p className="squad-hint">
+        Die Person bekommt eine E-Mail mit einem vorläufigen Passwort und legt beim ersten
+        Login ein eigenes fest. Ist sie schon eingeladen, hat sich aber noch nicht
+        angemeldet, wird die Einladung erneut verschickt.
+      </p>
+      <label>
+        E-Mail-Adresse
+        <input
+          type="email"
+          required
+          autoComplete="off"
+          value={email}
+          onInput={(e) => setEmail(e.currentTarget.value)}
+        />
+      </label>
+      <label>
+        Vorname (optional)
+        <input
+          maxLength={40}
+          autoComplete="off"
+          value={name}
+          onInput={(e) => setName(e.currentTarget.value)}
+        />
+        <small>Ohne Vornamen fragt der Pacer-Plan beim ersten Login danach.</small>
+      </label>
+      {error && <p className="squad-error" role="alert">{error}</p>}
+      {info && <p className="squad-info" role="status">{info}</p>}
+      <div className="squad-form-actions">
+        <button className="button" type="submit" disabled={busy}>
+          {busy ? "Einen Moment …" : "Einladung schicken"}
+        </button>
+      </div>
+    </form>
   );
 }
 

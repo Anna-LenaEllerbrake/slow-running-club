@@ -1,4 +1,5 @@
 import { a, defineData, type ClientSchema } from "@aws-amplify/backend";
+import { inviteMember } from "../functions/invite-member/resource";
 
 const schema = a.schema({
   /**
@@ -53,6 +54,20 @@ const schema = a.schema({
       allow.authenticated().to(["read"]),
       allow.group("ADMINS"),
     ]),
+
+  InviteResult: a.customType({
+    // invited = neu eingeladen, resent = Einladung erneut verschickt,
+    // exists = hat schon einen Zugang
+    status: a.string().required(),
+  }),
+
+  /** Neue Person in den Squad einladen. Nur für Admins, siehe functions/invite-member. */
+  inviteMember: a
+    .mutation()
+    .arguments({ email: a.email().required(), givenName: a.string() })
+    .returns(a.ref("InviteResult"))
+    .authorization((allow) => [allow.group("ADMINS")])
+    .handler(a.handler.function(inviteMember)),
 });
 
 export type Schema = ClientSchema<typeof schema>;

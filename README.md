@@ -85,7 +85,9 @@ Die Startseite liest die Absagen ohne Login über einen öffentlichen API-Schlü
 
 ### Neue Squad-Mitglieder einladen
 
-In der Amplify-Konsole unter **Authentication → User management → Create user** die E-Mail-Adresse eintragen und „Einladung per E-Mail senden" wählen. Die Person bekommt ein vorläufiges Passwort, legt beim ersten Login ein eigenes fest und gibt ihren Vornamen an. Selbst registrieren kann sich niemand.
+Admins laden neue Leute direkt im Pacer-Plan ein: Unter „Neue Leute einladen“ E-Mail-Adresse und optional den Vornamen eintragen. Die Person bekommt eine Einladung mit vorläufigem Passwort und legt beim ersten Login ein eigenes fest. Ist sie schon eingeladen, hat sich aber noch nicht angemeldet (das vorläufige Passwort gilt 7 Tage), wird die Einladung erneut verschickt. Wer schon einen Zugang hat, bekommt nichts.
+
+Die Funktion dahinter steht in `amplify/functions/invite-member`. Nur Mitglieder der Gruppe ADMINS dürfen sie aufrufen. Wer Admin wird, legst du weiterhin in der Amplify-Konsole unter Authentication → User management → Gruppen fest.
 
 ### Login-Mails
 

@@ -6,8 +6,15 @@ import { auth } from "./auth/resource";
 import { data } from "./data/resource";
 import { cancellationNotifications } from "./functions/cancellation-notifications/resource";
 import { dailyNotifications } from "./functions/daily-notifications/resource";
+import { inviteMember } from "./functions/invite-member/resource";
 
-const backend = defineBackend({ auth, data, dailyNotifications, cancellationNotifications });
+const backend = defineBackend({
+  auth,
+  data,
+  dailyNotifications,
+  cancellationNotifications,
+  inviteMember,
+});
 
 // Nur eingeladene Squad-Mitglieder können sich anmelden, keine Selbstregistrierung.
 // Bewusst nur diese eine Eigenschaft überschreiben: Im selben Block steckt die
@@ -103,3 +110,13 @@ const streamMapping = new EventSourceMapping(Stack.of(cancellationLambda), "Canc
 });
 streamMapping.node.addDependency(streamPolicy);
 
+// Einladen aus dem Pacer-Plan: Die Funktion darf nur Konten anlegen und nachsehen.
+// Wer sie aufrufen darf (nur ADMINS), regelt die Mutation inviteMember in data/resource.ts.
+const inviteLambda = backend.inviteMember.resources.lambda as LambdaFunction;
+inviteLambda.addEnvironment("USER_POOL_ID", userPool.userPoolId);
+inviteLambda.addToRolePolicy(
+  new PolicyStatement({
+    actions: ["cognito-idp:AdminCreateUser", "cognito-idp:AdminGetUser"],
+    resources: [userPool.userPoolArn],
+  })
+);
